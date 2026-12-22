@@ -8,9 +8,22 @@ header{background:#123a9c;color:#fff;padding:16px;text-align:center}
 .card{background:#fff;margin:12px;padding:14px;border-radius:12px;overflow-x:auto}
 input,select,button{width:100%;padding:11px;margin:6px 0;box-sizing:border-box}
 button{background:#123a9c;color:#fff;border:0;border-radius:8px;font-weight:bold}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{border:1px solid #ccc;padding:6px;text-align:left;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{border:1px solid #ccc;padding:5px;text-align:center}
+td:first-child{text-align:left}
 .hide{display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#123a9c;color:#fff;border-radius:12px;padding:14px;text-align:center}
+.stat b{font-size:28px;display:block}
+.stat2{background:#eef3ff;border-radius:12px;padding:12px;text-align:center}
+.stat2 b{font-size:22px;display:block;color:#123a9c}
+.checks{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0}
+.checks label{background:#eef3ff;padding:10px;border-radius:8px;text-align:center}
+.checks input{width:auto}
+.reportHead{text-align:center;border-bottom:3px solid #123a9c;padding-bottom:10px;margin-bottom:10px}
+.reportHead img{width:80px;height:80px;object-fit:contain}
+.reportHead h2{margin:4px 0;text-transform:uppercase;color:#123a9c}
+@media print{body{background:#fff}header,#loginBox,.card{display:none!important}#reportCard{display:block!important;margin:0;box-shadow:none}#reportCard h3,#reportCard select,#reportCard button{display:none!important}}
 </style></head><body>
 <header><h2>KE School Pulse</h2><p>Secondary S1 - S6 | AOI 1-3</p></header>
 
@@ -25,6 +38,23 @@ td,th{border:1px solid #ccc;padding:6px;text-align:left;white-space:nowrap}
 <div id="app" class="hide">
 <div class="card"><button onclick="logout()">Logout</button></div>
 
+<div class="card"><h3>📊 Dashboard</h3>
+<div class="grid">
+<div class="stat"><b id="totalStudents">0</b>Total Students</div>
+<div class="stat"><b id="totalTeachers">0</b>Total Teachers</div>
+</div><br>
+<div class="grid" id="classCounts"></div>
+</div>
+
+<div class="card"><h3>🏫 School Setup</h3>
+<input id="schName" placeholder="School name">
+<input id="schMotto" placeholder="Motto">
+<input id="schLocation" placeholder="Location e.g. Kampala, Uganda">
+<label>School badge / logo:</label>
+<input id="schBadge" type="file" accept="image/*">
+<button onclick="saveSchool()">Save School</button>
+<p id="schMsg"></p></div>
+
 <div class="card"><h3>Add Student</h3>
 <input id="sName" placeholder="Student full name">
 <select id="sClass"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select>
@@ -35,7 +65,15 @@ td,th{border:1px solid #ccc;padding:6px;text-align:left;white-space:nowrap}
 <div class="card"><h3>Add Teacher</h3>
 <input id="tName" placeholder="Teacher name e.g. Mr. Okello">
 <input id="tSubject" placeholder="Subject e.g. Mathematics">
-<select id="tClass"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select>
+<p><b>Classes he/she teaches (tick many):</b></p>
+<div class="checks">
+<label><input type="checkbox" class="tCls" value="S1"> S1</label>
+<label><input type="checkbox" class="tCls" value="S2"> S2</label>
+<label><input type="checkbox" class="tCls" value="S3"> S3</label>
+<label><input type="checkbox" class="tCls" value="S4"> S4</label>
+<label><input type="checkbox" class="tCls" value="S5"> S5</label>
+<label><input type="checkbox" class="tCls" value="S6"> S6</label>
+</div>
 <input id="tPhone" placeholder="Phone number">
 <button onclick="addTeacher()">Add Teacher</button>
 <div id="teachers"></div></div>
@@ -52,7 +90,7 @@ td,th{border:1px solid #ccc;padding:6px;text-align:left;white-space:nowrap}
 <button onclick="addMark()">Save - Auto Calculate AOI 20% + Exam 80%</button>
 <p id="gradeMsg"></p></div>
 
-<div class="card"><h3>Student Report</h3>
+<div class="card" id="reportCard"><h3>Student Report</h3>
 <select id="rStudent"></select>
 <select id="rTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
 <button onclick="makeReport()">Generate Report</button>
@@ -69,7 +107,7 @@ td,th{border:1px solid #ccc;padding:6px;text-align:left;white-space:nowrap}
 const firebaseConfig = {apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"};
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(), db=firebase.firestore();
-let studentsData=[];
+let studentsData=[], schoolData={name:"KE School Pulse",motto:"",location:"",badge:""};
 const oSubjects=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition"];
 const aSubjects=["General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal"];
 mSubject.innerHTML=[...new Set([...oSubjects,...aSubjects])].map(s=>`<option>${s}</option>`).join("");
@@ -94,8 +132,28 @@ function login(){auth.signInWithEmailAndPassword(email.value,password.value).cat
 function logout(){auth.signOut()}
 auth.onAuthStateChanged(u=>{
  loginBox.classList.toggle("hide",!!u); app.classList.toggle("hide",!u);
- if(u){loadStudents();loadTeachers();loadLogs();}
+ if(u){loadStudents();loadTeachers();loadLogs();loadSchool();}
 });
+function loadSchool(){
+ db.collection("settings").doc("school").onSnapshot(d=>{
+  if(d.exists){schoolData=d.data();schName.value=schoolData.name||"";schMotto.value=schoolData.motto||"";schLocation.value=schoolData.location||"";}
+ });
+}
+async function saveSchool(){
+ let badge=schoolData.badge||"";
+ let file=schBadge.files[0];
+ if(file){
+  badge=await new Promise(res=>{
+   let img=new Image();img.onload=()=>{
+    let c=document.createElement("canvas");c.width=200;c.height=200;
+    c.getContext("2d").drawImage(img,0,0,200,200);res(c.toDataURL("image/png"));
+   };img.src=URL.createObjectURL(file);
+  });
+ }
+ schoolData={name:schName.value,motto:schMotto.value,location:schLocation.value,badge:badge};
+ await db.collection("settings").doc("school").set(schoolData);
+ schMsg.innerText="✅ School saved. Generate report to see it.";
+}
 async function addStudent(){
  await db.collection("students").add({name:sName.value,cls:sClass.value,combo:sCombo.value});
  await log("Added student "+sName.value+" "+sClass.value); sName.value="";sCombo.value="";
@@ -103,17 +161,23 @@ async function addStudent(){
 function loadStudents(){
  db.collection("students").onSnapshot(s=>{
   studentsData=s.docs.map(d=>({id:d.id,...d.data()}));
+  totalStudents.innerText=studentsData.length;
+  classCounts.innerHTML=["S1","S2","S3","S4","S5","S6"].map(c=>
+   `<div class="stat2"><b>${studentsData.filter(x=>x.cls==c).length}</b>${c} Students</div>`).join("");
   students.innerHTML=studentsData.map(x=>`<p>${x.name} - ${x.cls} ${x.combo||""}</p>`).join("");
   let opts=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");
   mStudent.innerHTML=opts; rStudent.innerHTML=opts;
  });
 }
 async function addTeacher(){
- await db.collection("teachers").add({name:tName.value,subject:tSubject.value,cls:tClass.value,phone:tPhone.value});
- await log("Added teacher "+tName.value+" "+tSubject.value+" "+tClass.value);
+ let classes=[...document.querySelectorAll(".tCls:checked")].map(x=>x.value);
+ if(!classes.length){alert("Tick at least 1 class");return;}
+ await db.collection("teachers").add({name:tName.value,subject:tSubject.value,cls:classes.join(", "),classes:classes,phone:tPhone.value});
+ await log("Added teacher "+tName.value+" "+tSubject.value+" "+classes.join(","));
 }
 function loadTeachers(){
  db.collection("teachers").onSnapshot(s=>{
+  totalTeachers.innerText=s.size;
   teachers.innerHTML=s.docs.map(d=>{let x=d.data();return `<p>${x.name} - ${x.subject} - ${x.cls} - ${x.phone||""}</p>`}).join("");
  });
 }
@@ -147,9 +211,17 @@ async function makeReport(){
  let totals={};
  all.filter(x=>x.cls==st.cls).forEach(x=>totals[x.studentId]=(totals[x.studentId]||0)+x.score);
  let pos=Object.values(totals).sort((a,b)=>b-a).indexOf(total)+1;
- report.innerHTML=`<h3>${st.name} - ${st.cls} ${st.combo||""}</h3><p>${rTerm.value}</p>
- <table><tr><th>Subject</th><th>AOI1</th><th>AOI2</th><th>AOI3</th><th>Avg/3</th><th>Level</th><th>/20</th><th>Exam</th><th>/80</th><th>Total/100</th><th>Grade</th><th>Teacher</th></tr>
- ${mine.map(x=>`<tr><td>${x.subject}</td><td>${x.aoi1??"-"}</td><td>${x.aoi2??"-"}</td><td>${x.aoi3??"-"}</td><td>${x.aoiAvg??"-"}</td><td>${x.level??"-"}</td><td>${x.aoi20??"-"}</td><td>${x.exam??x.score}</td><td>${x.exam80??"-"}</td><td>${x.score}</td><td>${x.grade} ${x.remark}</td><td>${x.teacher||""}</td></tr>`).join("")}
+ report.innerHTML=`
+ <div class="reportHead">
+ ${schoolData.badge?`<img src="${schoolData.badge}">`:""}
+ <h2>${schoolData.name||"School Name"}</h2>
+ <p>${schoolData.motto||""}<br>${schoolData.location||""}</p>
+ <h3>STUDENT REPORT CARD</h3>
+ </div>
+ <p><b>Student:</b> ${st.name} &nbsp; <b>Class:</b> ${st.cls} ${st.combo||""}<br>
+ <b>Term:</b> ${rTerm.value} &nbsp; <b>Year:</b> ${new Date().getFullYear()}</p>
+ <table><tr><th>Subject</th><th>AOI1</th><th>AOI2</th><th>AOI3</th><th>Avg</th><th>Exam</th><th>Total</th><th>Grade</th></tr>
+ ${mine.map(x=>`<tr><td>${x.subject}</td><td>${x.aoi1??"-"}</td><td>${x.aoi2??"-"}</td><td>${x.aoi3??"-"}</td><td>${x.aoiAvg??"-"}</td><td>${x.exam??x.score}</td><td><b>${x.score}</b></td><td><b>${x.grade}</b></td></tr>`).join("")}
  </table><p><b>Total:</b> ${total.toFixed(1)} | <b>Average:</b> ${avg}% | <b>Position:</b> ${pos} | <b>A-Level Points:</b> ${points}</p>`;
 }
 function loadLogs(){
