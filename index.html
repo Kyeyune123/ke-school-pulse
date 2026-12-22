@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KE School Pulse</title>
+<style>body{font-family:Arial;margin:0;background:#f2f5f9}header{background:#0b5ed7;color:#fff;padding:16px}main{padding:14px;max-width:800px;margin:auto}.card{background:#fff;padding:14px;margin:12px 0;border-radius:12px}input,select,button{width:100%;padding:12px;margin:6px 0;box-sizing:border-box}button{background:#0b5ed7;color:#fff;border:0;border-radius:8px}.row{display:flex;gap:8px}.row button{flex:1}.hidden{display:none}li{margin:8px 0}</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head><body><header><h2>KE School Pulse</h2><div>Admin and Teachers</div></header><main>
+<div id="login" class="card"><h3>Login</h3><input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Password"><button onclick="login()">Login</button><p id="msg"></p></div>
+<div id="app" class="hidden"><button onclick="auth.signOut()">Logout</button>
+<div class="card"><h3>Add Student</h3><input id="sname" placeholder="Student name"><input id="sclass" placeholder="Class e.g. P5"><button onclick="addStudent()">Add Student</button></div>
+<div class="card"><h3>Students, Attendance, Marks</h3><input id="date" type="date"><ul id="list"></ul></div>
+<div class="card"><h3>Saved Marks</h3><ul id="marks"></ul></div></div></main>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"});
+const auth=firebase.auth(),db=firebase.firestore();
+date.value=new Date().toISOString().slice(0,10);
+function login(){auth.signInWithEmailAndPassword(email.value,pass.value).catch(e=>msg.textContent=e.message)}
+auth.onAuthStateChanged(u=>{loginDiv(u);if(u){load();loadMarks()}});
+function loginDiv(u){document.getElementById('login').classList.toggle('hidden',!!u);document.getElementById('app').classList.toggle('hidden',!u)}
+function addStudent(){if(!sname.value)return alert('Enter name');db.collection('students').add({name:sname.value,class:sclass.value,created:Date.now()});sname.value='';sclass.value=''}
+function grade(s){return s>=80?'A':s>=70?'B':s>=60?'C':s>=50?'D':'F'}
+function load(){db.collection('students').orderBy('created').onSnapshot(s=>{list.innerHTML='';s.forEach(d=>{let x=d.data(),li=document.createElement('li');
+li.innerHTML=`<b>${x.name}</b> (${x.class||''})<div class="row"><button>Present</button><button>Absent</button></div><input placeholder="Subject"><input type="number" placeholder="Mark /100"><button>Save Mark</button>`;
+let b=li.querySelectorAll('button'),i=li.querySelectorAll('input');
+b[0].onclick=()=>saveAtt(d.id,x.name,'Present');b[1].onclick=()=>saveAtt(d.id,x.name,'Absent');
+b[2].onclick=()=>{let m=+i[1].value;db.collection('marks').add({student:x.name,subject:i[0].value,mark:m,grade:grade(m),created:Date.now()});alert(x.name+' '+m+' Grade '+grade(m))};
+list.appendChild(li)})})}
+function saveAtt(id,name,st){db.collection('attendance').doc(date.value+'_'+id).set({date:date.value,student:name,status:st});alert(name+': '+st)}
+function loadMarks(){db.collection('marks').orderBy('created','desc').limit(50).onSnapshot(s=>{marks.innerHTML='';s.forEach(d=>{let x=d.data();marks.innerHTML+=`<li>${x.student} - ${x.subject}: ${x.mark} (${x.grade})</li>`})})}
+</script></body></html>
