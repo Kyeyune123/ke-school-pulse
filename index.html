@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8">
-<meta name="viewport" 
- 
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KE School Pulse</title>
 <style>
 body{font-family:Arial;margin:0;background:#eef3ff;overflow-x:hidden}
@@ -9,7 +8,11 @@ header{background:#123a9c;color:#fff;padding:16px;text-align:center}
 .card{background:#fff;margin:12px;padding:14px;border-radius:12px}
 input,select,button{width:100%;padding:11px;margin:6px 0;box-sizing:border-box}
 button{background:#123a9c;color:#fff;border:0;border-radius:8px;font-weight:bold}
-.del{width:auto;background:#c62828;padding:6px 12px;margin:0 0 0 8px;font-size:12px}
+.del{width:auto;background:#c62828;padding:6px 10px;margin:2px;font-size:12px}
+.enter{width:auto;background:#137333;padding:6px 10px;margin:2px;font-size:12px}
+.clsBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.clsBtns button{background:#eef3ff;color:#123a9c}.clsBtns button.active{background:#123a9c;color:#fff}
+.listRow{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e3e9f7;padding:10px 4px}
 .hide{display:none}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:#123a9c;color:#fff;border-radius:12px;padding:14px;text-align:center}.stat b{font-size:28px;display:block}
 .stat2{background:#eef3ff;border-radius:12px;padding:12px;text-align:center}.stat2 b{font-size:22px;display:block;color:#123a9c}
@@ -52,16 +55,24 @@ button{background:#123a9c;color:#fff;border:0;border-radius:8px;font-weight:bold
 <div class="grid" id="classCounts"></div></div>
 <div class="card"><h3>🏫 School Setup</h3>
 <input id="schName" placeholder="School name"><input id="schMotto" placeholder="Motto">
-<input id="schLocation" placeholder="Location">
-<input id="schClassTeacher" placeholder="Class Teacher name">
-<input id="schHead" placeholder="Head Teacher name">
+<input id="schLocation" placeholder="Location"><input id="schHead" placeholder="Head Teacher name">
+<p><b>Class Teachers:</b></p>
+<input id="ctS1" placeholder="S1 Class Teacher"><input id="ctS2" placeholder="S2 Class Teacher">
+<input id="ctS3" placeholder="S3 Class Teacher"><input id="ctS4" placeholder="S4 Class Teacher">
+<input id="ctS5" placeholder="S5 Class Teacher"><input id="ctS6" placeholder="S6 Class Teacher">
 <label>School badge:</label><input id="schBadge" type="file" accept="image/*">
 <button onclick="saveSchool()">Save School</button><p id="schMsg"></p></div>
 <div class="card"><h3>Add Student</h3>
 <input id="sName" placeholder="Student full name"><input id="sAdm" placeholder="Admission No.">
 <select id="sClass"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select>
 <input id="sStream" placeholder="Stream"><input id="sCombo" placeholder="A-Level combination">
-<button onclick="addStudent()">Add Student</button><div id="students"></div></div>
+<button onclick="addStudent()">Add Student</button></div>
+<div class="card"><h3>📋 Class Lists</h3>
+<div class="clsBtns">
+<button onclick="showClass('S1')">S1</button><button onclick="showClass('S2')">S2</button>
+<button onclick="showClass('S3')">S3</button><button onclick="showClass('S4')">S4</button>
+<button onclick="showClass('S5')">S5</button><button onclick="showClass('S6')">S6</button></div>
+<h3 id="classTitle"></h3><p id="classTeacherLine"></p><div id="classList"></div></div>
 <div class="card"><h3>Add Teacher</h3>
 <input id="tName" placeholder="Teacher name"><input id="tSubject" placeholder="Subject">
 <div class="checks">
@@ -69,15 +80,16 @@ button{background:#123a9c;color:#fff;border:0;border-radius:8px;font-weight:bold
 <label><input type="checkbox" class="tCls" value="S3"> S3</label><label><input type="checkbox" class="tCls" value="S4"> S4</label>
 <label><input type="checkbox" class="tCls" value="S5"> S5</label><label><input type="checkbox" class="tCls" value="S6"> S6</label></div>
 <input id="tPhone" placeholder="Phone"><button onclick="addTeacher()">Add Teacher</button><div id="teachers"></div></div>
-<div class="card"><h3>Enter Marks + AOI</h3>
-<select id="mStudent"></select><select id="mSubject"></select>
-<select id="mTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
+<div class="card" id="marksCard"><h3>✏️ Feed AOIs + Exam Marks</h3>
+<label>Student:</label><select id="mStudent"></select>
+<label>Subject:</label><select id="mSubject"></select>
+<label>Term:</label><select id="mTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
 <input id="mTeacher" placeholder="Teacher entering marks">
 <input id="aoi1" type="number" step="0.1" placeholder="AOI 1 (0 - 3)">
 <input id="aoi2" type="number" step="0.1" placeholder="AOI 2 (0 - 3)">
 <input id="aoi3" type="number" step="0.1" placeholder="AOI 3 (0 - 3)">
 <input id="mScore" type="number" placeholder="Exam out of 80">
-<button onclick="addMark()">Save Marks</button><p id="gradeMsg"></p>
+<button onclick="addMark()">Save AOIs + Marks</button><p id="gradeMsg"></p>
 <h3>Saved Marks</h3><div id="marksList"></div></div>
 <div class="card" id="reportCard"><h3>Student Report</h3>
 <select id="rStudent"></select>
@@ -90,7 +102,7 @@ button{background:#123a9c;color:#fff;border:0;border-radius:8px;font-weight:bold
 <script>
 const firebaseConfig={apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
-let studentsData=[],schoolData={};
+let studentsData=[],schoolData={},currentClass="S1";
 const subjects=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition","General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal"];
 mSubject.innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");
 function oGrade(x){if(x>=90)return["A*","Exceptional"];if(x>=80)return["A","Excellent"];if(x>=70)return["B","Very good"];if(x>=60)return["C","Good"];if(x>=50)return["D","Basic"];if(x>=40)return["E","Minimum"];if(x>=30)return["F","Below competency"];return["G","Very low"];}
@@ -99,16 +111,26 @@ function login(){auth.signInWithEmailAndPassword(email.value,password.value).cat
 function logout(){auth.signOut()}
 auth.onAuthStateChanged(u=>{loginBox.classList.toggle("hide",!!u);app.classList.toggle("hide",!u);if(u){loadStudents();loadTeachers();loadSchool();loadMarks();}});
 async function delDoc(col,id,name){if(confirm("Delete "+name+"?"))await db.collection(col).doc(id).delete();}
-function loadSchool(){db.collection("settings").doc("school").onSnapshot(d=>{if(d.exists){schoolData=d.data();schName.value=schoolData.name||"";schMotto.value=schoolData.motto||"";schLocation.value=schoolData.location||"";schHead.value=schoolData.head||"";schClassTeacher.value=schoolData.classTeacher||"";}});}
+function goMarks(id){mStudent.value=id;marksCard.scrollIntoView({behavior:"smooth"});setTimeout(()=>mSubject.focus(),600);}
+function showClass(cls){currentClass=cls;
+ document.querySelectorAll(".clsBtns button").forEach(b=>b.classList.toggle("active",b.innerText==cls));
+ let list=studentsData.filter(x=>x.cls==cls).sort((a,b)=>a.name.localeCompare(b.name));
+ classTitle.innerText=cls+" Class List ("+list.length+" students)";
+ classTeacherLine.innerHTML="<b>Class Teacher:</b> "+((schoolData.classTeachers||{})[cls]||"Not set - add in School Setup");
+ classList.innerHTML=list.length?list.map((x,i)=>`<div class="listRow"><span><b>${i+1}.</b> ${x.name}<br><small>${x.adm||""} ${x.stream||""} ${x.combo||""}</small></span><span><button class="enter" onclick="goMarks('${x.id}')">Enter AOI</button><button class="del" onclick="delDoc('students','${x.id}','${x.name}')">Delete</button></span></div>`).join(""):"<p>No students in "+cls+" yet.</p>";}
+function loadSchool(){db.collection("settings").doc("school").onSnapshot(d=>{if(d.exists){schoolData=d.data();
+ schName.value=schoolData.name||"";schMotto.value=schoolData.motto||"";schLocation.value=schoolData.location||"";schHead.value=schoolData.head||"";
+ let ct=schoolData.classTeachers||{};ctS1.value=ct.S1||"";ctS2.value=ct.S2||"";ctS3.value=ct.S3||"";ctS4.value=ct.S4||"";ctS5.value=ct.S5||"";ctS6.value=ct.S6||"";
+ showClass(currentClass);}});}
 async function saveSchool(){let badge=schoolData.badge||"",file=schBadge.files[0];
  if(file){badge=await new Promise(res=>{let img=new Image();img.onload=()=>{let c=document.createElement("canvas");c.width=300;c.height=300;c.getContext("2d").drawImage(img,0,0,300,300);res(c.toDataURL("image/png"));};img.src=URL.createObjectURL(file);});}
- schoolData={name:schName.value,motto:schMotto.value,location:schLocation.value,head:schHead.value,classTeacher:schClassTeacher.value,badge:badge};
- await db.collection("settings").doc("school").set(schoolData);schMsg.innerText="✅ Saved";}
-async function addStudent(){await db.collection("students").add({name:sName.value,adm:sAdm.value,cls:sClass.value,stream:sStream.value,combo:sCombo.value});sName.value="";sAdm.value="";sStream.value="";sCombo.value="";}
+ schoolData={name:schName.value,motto:schMotto.value,location:schLocation.value,head:schHead.value,badge:badge,
+ classTeachers:{S1:ctS1.value,S2:ctS2.value,S3:ctS3.value,S4:ctS4.value,S5:ctS5.value,S6:ctS6.value}};
+ await db.collection("settings").doc("school").set(schoolData);schMsg.innerText="✅ Saved";showClass(currentClass);}
+async function addStudent(){await db.collection("students").add({name:sName.value,adm:sAdm.value,cls:sClass.value,stream:sStream.value,combo:sCombo.value});currentClass=sClass.value;sName.value="";sAdm.value="";sStream.value="";sCombo.value="";}
 function loadStudents(){db.collection("students").onSnapshot(s=>{studentsData=s.docs.map(d=>({id:d.id,...d.data()}));totalStudents.innerText=studentsData.length;
  classCounts.innerHTML=["S1","S2","S3","S4","S5","S6"].map(c=>`<div class="stat2"><b>${studentsData.filter(x=>x.cls==c).length}</b>${c}</div>`).join("");
- students.innerHTML=studentsData.map(x=>`<p>${x.name} - ${x.cls} ${x.stream||""}<button class="del" onclick="delDoc('students','${x.id}','${x.name}')">Delete</button></p>`).join("");
- let o=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");mStudent.innerHTML=o;rStudent.innerHTML=o;});}
+ let o=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");mStudent.innerHTML=o;rStudent.innerHTML=o;showClass(currentClass);});}
 async function addTeacher(){let c=[...document.querySelectorAll(".tCls:checked")].map(x=>x.value);if(!c.length){alert("Tick class");return;}
  await db.collection("teachers").add({name:tName.value,subject:tSubject.value,cls:c.join(", "),phone:tPhone.value});}
 function loadTeachers(){db.collection("teachers").onSnapshot(s=>{totalTeachers.innerText=s.size;
@@ -120,7 +142,7 @@ async function addMark(){let st=studentsData.find(x=>x.id==mStudent.value),exam=
  let total=isA?Math.round(exam/80*100*10)/10:Math.round((avg/3*20+exam)*10)/10;
  let g=isA?aGrade(total,mSubject.value):oGrade(total);
  await db.collection("marks").add({studentId:st.id,student:st.name,cls:st.cls,subject:mSubject.value,term:mTerm.value,teacher:mTeacher.value,aoi1:a1,aoi2:a2,aoi3:a3,aoiAvg:Math.round(avg*10)/10,exam:exam,score:total,grade:g[0],remark:g[1],points:g[2]||0,created:Date.now()});
- gradeMsg.innerText=`Saved AOI ${(avg/3*20).toFixed(1)}/20 + Exam ${exam}/80 = ${total}/100 ${g[0]}`;}
+ gradeMsg.innerText=`Saved ${st.name}: AOI ${(avg/3*20).toFixed(1)}/20 + Exam ${exam}/80 = ${total}/100 ${g[0]}`;}
 function loadMarks(){db.collection("marks").onSnapshot(s=>{
  let arr=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
  marksList.innerHTML=arr.map(x=>`<p>${x.student} - ${x.subject} - ${x.term} - ${x.score} ${x.grade}<button class="del" onclick="delDoc('marks','${x.id}','this mark')">Delete</button></p>`).join("");});}
@@ -130,6 +152,7 @@ async function makeReport(){let st=studentsData.find(x=>x.id==rStudent.value),is
  let general=avg>=80?"First Class":avg>=70?"Second Class Upper":avg>=60?"Second Class Lower":avg>=50?"Third Class":"Pass";
  let remark=avg>=70?"A hardworking and disciplined learner. Keep up the good work and aim higher.":avg>=50?"A fair performance. More effort and consistency will bring better results.":"Needs serious improvement. More effort, discipline and revision required.";
  let termName=rTerm.value.replace("Term 1","First Term").replace("Term 2","Second Term").replace("Term 3","Third Term");
+ let ct=(schoolData.classTeachers||{})[st.cls]||"";
  report.innerHTML=`<div class="reportBox">
  <div class="rTop">${schoolData.badge?`<img src="${schoolData.badge}">`:""}
  <div class="rName"><h2>${schoolData.name||"School Name"}</h2><p>${schoolData.motto||""}</p></div>
@@ -137,13 +160,13 @@ async function makeReport(){let st=studentsData.find(x=>x.id==rStudent.value),is
  <div class="rInfo">
  <div><b>Student's Name</b>: ${st.name}</div><div><b>Academic Term</b>: ${termName}, ${new Date().getFullYear()}</div>
  <div><b>Admission No.</b>: ${st.adm||"-"}</div><div><b>School Level</b>: ${isA?"A-Level":"O-Level"}</div>
- <div><b>Class</b>: ${st.cls.replace("S","S.")} ${st.combo||st.stream||""}</div><div><b>Stream</b>: ${st.stream||"-"}</div></div>
+ <div><b>Class</b>: ${st.cls.replace("S","S.")} ${st.combo||st.stream||""}</div><div><b>Class Teacher</b>: ${ct}</div></div>
  <table><tr><th>Subject</th><th>AOI 1<br>(/3)</th><th>AOI 2<br>(/3)</th><th>AOI 3<br>(/3)</th><th>End-of-Term<br>Exam (/80)</th><th>Total<br>(/100)</th><th>Grade</th></tr>
  ${mine.map(x=>`<tr><td>${x.subject}</td><td>${Number(x.aoi1||0).toFixed(1)}</td><td>${Number(x.aoi2||0).toFixed(1)}</td><td>${Number(x.aoi3||0).toFixed(1)}</td><td>${Number(x.exam||0).toFixed(1)}</td><td>${Number(x.score).toFixed(1)}</td><td>${x.grade}</td></tr>`).join("")}</table>
  <div class="rBottom">
  <div class="rBox"><h3>Summary</h3><div class="in">Total Marks : <b>${Math.round(total)} / ${mine.length*100}</b><br>Percentage : <b>${avg.toFixed(1)}%</b><br>General Remark : <b>${general}</b></div></div>
  <div class="rBox rRemark"><h3 style="text-align:center;font-style:italic">Teacher's Remark</h3><div class="in">${remark}</div></div></div>
- <div class="rSign"><div class="line">Class Teacher<br><b>${schoolData.classTeacher||""}</b></div>
+ <div class="rSign"><div class="line">Class Teacher<br><b>${ct}</b></div>
  <div class="line">Head Teacher<br><b>${schoolData.head||""}</b></div></div>
  <div class="rFoot">${schoolData.motto||"Learn • Excel • Serve"}</div></div>`;}
 </script></body></html>
