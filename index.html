@@ -126,7 +126,7 @@ function signup(){auth.createUserWithEmailAndPassword(email.value,password.value
 function logout(){auth.signOut()}
 auth.onAuthStateChanged(async u=>{loginBox.classList.toggle("hide",!!u);app.classList.toggle("hide",!u);
  if(u){uid=u.uid;myEmail=(u.email||"").toLowerCase();
-  if(myEmail==OWNER){ownerCard.classList.remove("hide");loadOwner();}
+  ownerCard.classList.toggle("hide",myEmail!=OWNER);ownerList.innerHTML="";if(myEmail==OWNER)loadOwner();
   await migrateOld();loadStudents();loadTeachers();loadSchool();loadMarks();}});
 async function migrateOld(){if(myEmail!=OWNER)return;
  for(let col of["students","teachers","marks"]){let s=await db.collection(col).get();
