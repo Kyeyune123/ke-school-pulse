@@ -31,22 +31,31 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 .payNum{font-size:30px;font-weight:900;letter-spacing:1px;background:#fff8e1;border:2px dashed #ffc400;border-radius:16px;padding:16px;margin:12px 0;color:#001e5c}
 .planPick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.planPick button{background:#eef3ff;color:#123a9c}.planPick button.active{background:#123a9c;color:#fff}
 .wa{background:#25d366!important}.callBtn{background:#ffc400!important;color:#001e5c!important}
-#report{overflow-x:auto}.reportBox{width:760px;background:#fff;color:#061a4d;font-family:Georgia,serif;padding:14px;margin-bottom:20px}
+#report{overflow-x:auto}.reportBox{width:820px;background:#fff;color:#061a4d;font-family:Georgia,serif;padding:16px;margin-bottom:20px}
 .rTop{display:flex;align-items:center;gap:14px;border-bottom:10px solid #002a7a;border-radius:0 0 60px 0;padding-bottom:10px;position:relative}
 .rTop:after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:6px;background:#ffc400;border-radius:50%}
-.rTop img{width:130px;height:130px;object-fit:contain}.rName{flex:1;text-align:center}
-.rName h2{margin:0;font-size:34px;color:#002a7a;text-transform:uppercase}.rName p{margin:6px 0 0;font-size:20px;font-style:italic;font-weight:bold;color:#002a7a}
+.rTop img{width:120px;height:120px;object-fit:contain}.rName{flex:1;text-align:center}
+.rName h2{margin:0;font-size:34px;color:#002a7a;text-transform:uppercase}.rName p{margin:4px 0 0;font-size:18px;font-style:italic;font-weight:bold;color:#002a7a}
+.rName small{display:block;font-size:15px;margin-top:3px}
 .rLevel{background:#002a7a;color:#fff;border-radius:18px;text-align:center;padding:12px 16px;font-size:20px;font-weight:bold}
 .rLevel span{display:block;background:#ffc400;color:#7a1d00;border-radius:14px;margin-top:8px;padding:4px 10px}
-.rInfo{border:2px solid #002a7a;border-radius:10px;margin-top:22px;padding:12px 16px;display:grid;grid-template-columns:1.2fr 1fr;gap:6px 40px;font-size:18px}
-.rInfo b{display:inline-block;width:150px}.reportBox table{width:100%;border-collapse:collapse;margin-top:14px;font-size:17px}
-.reportBox th{background:#002a7a;color:#fff;padding:10px 6px;border:2px solid #002a7a}
-.reportBox td{padding:8px;border:1.5px solid #002a7a;text-align:center;font-weight:bold}.reportBox td:first-child{text-align:left}
-.rBottom{display:grid;grid-template-columns:1fr 1.25fr;gap:18px;margin-top:16px}.rBox{border:2px solid #002a7a;border-radius:10px;overflow:hidden}
-.rBox h3{margin:0;background:#002a7a;color:#fff;padding:8px 14px}.rBox .in{padding:10px 14px;font-size:17px;line-height:1.7}
-.rRemark .in{background:#eaf1ff;text-align:center;font-style:italic;font-size:19px;min-height:92px}
-.rSign{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:40px;text-align:center;font-size:17px}.rSign .line{border-top:2px solid #002a7a;padding-top:8px}
-.rFoot{margin:20px -14px -14px;background:#002a7a;color:#fff;text-align:center;font-size:24px;font-style:italic;padding:20px;border-top:7px solid #ffc400;border-radius:60px 0 0 0}
+.rInfo{border:2px solid #002a7a;border-radius:10px;margin-top:22px;padding:12px 16px;display:grid;grid-template-columns:1.2fr 1fr;gap:6px 40px;font-size:17px}
+.rInfo b{display:inline-block;width:150px}.reportBox table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+.reportBox th{background:#002a7a;color:#fff;padding:9px 5px;border:2px solid #002a7a}
+.reportBox td{padding:7px 6px;border:1.5px solid #002a7a;text-align:center;font-weight:bold}
+.reportBox td:first-child{text-align:left}.reportBox td.comment{text-align:left;font-weight:normal;font-style:italic}
+.reportBox tr.totalRow td{background:#eaf1ff}
+.scale{display:grid;grid-template-columns:1.4fr repeat(5,1fr);border:2px solid #002a7a;margin-top:12px;text-align:center;font-size:15px}
+.scale div{padding:7px;border-right:1.5px solid #002a7a}.scale div:last-child{border-right:0}
+.scaleHead{background:#002a7a;color:#fff;font-weight:bold}
+.rComments{border:2px solid #002a7a;border-radius:10px;margin-top:12px;overflow:hidden;font-size:16px}
+.rComments div{display:grid;grid-template-columns:190px 1fr;border-bottom:1.5px solid #002a7a}
+.rComments div:last-child{border-bottom:0}.rComments b{background:#eaf1ff;padding:10px}.rComments span{padding:10px;font-style:italic}
+.rDates{display:grid;grid-template-columns:1fr 1fr;border:2px solid #002a7a;border-top:0;font-size:16px}
+.rDates div{padding:10px}.rDates div:first-child{border-right:1.5px solid #002a7a}
+.rSign{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:44px;text-align:center;font-size:16px}.rSign .line{border-top:2px solid #002a7a;padding-top:8px}
+.rFoot{margin:18px -16px -16px;background:#002a7a;color:#fff;padding:16px 22px;border-top:7px solid #ffc400;border-radius:50px 0 0 0;font-size:15px;line-height:1.6}
+.rFoot b{color:#ffc400}
 @media print{body{background:#fff;padding:0}header,nav,#loginBox,.card,.payFab,.modal{display:none!important}#reportCard{display:block!important;margin:0;padding:0;box-shadow:none}#reportCard h3,#reportCard select,#reportCard button,#reportCard label{display:none!important}.reportBox{width:100%;page-break-after:always}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style></head><body>
 <header><div class="logo"><div class="badge">K</div><div><h2>KE School Pulse</h2><p id="schTop">Secondary S1 - S6 • AOI 1-3</p></div></div></header>
@@ -68,7 +77,13 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 <div class="card hide" id="ownerCard"><h3>👑 Owner Panel</h3><p>All schools using KE School Pulse:</p><div id="ownerList"></div></div>
 <div class="card"><h3>🏫 School Setup</h3>
 <input id="schName" placeholder="School name"><input id="schMotto" placeholder="Motto">
-<input id="schLocation" placeholder="Location"><input id="schHead" placeholder="Head Teacher name">
+<input id="schLocation" placeholder="Location / P.O. Box e.g. P.O. Box 7887, Kampala">
+<input id="schPhone" placeholder="School Tel e.g. 0701-643969, 0782-866305">
+<input id="schEmail" placeholder="School Email">
+<input id="schVision" placeholder="Vision">
+<input id="schMission" placeholder="Mission">
+<label>Next term begins:</label><input id="schNextTerm" type="date">
+<input id="schHead" placeholder="Head Teacher name">
 <input id="schPin" placeholder="Admin PIN for Fees + deleting (e.g. 1234)">
 <p><b>Class Teachers:</b></p>
 <input id="ctS1" placeholder="S1 Class Teacher"><input id="ctS2" placeholder="S2 Class Teacher">
@@ -180,6 +195,8 @@ function tab(n,btn){if(n=="fees"&&schoolData.pin&&prompt("Enter Admin PIN to ope
  if(n=="attendance")renderAttendance();if(n=="timetable")renderTimetable();}
 function oGrade(x){if(x>=90)return["A*"];if(x>=80)return["A"];if(x>=70)return["B"];if(x>=60)return["C"];if(x>=50)return["D"];if(x>=40)return["E"];if(x>=30)return["F"];return["G"];}
 function aGrade(x,s){if(s.startsWith("Sub")||s=="General Paper")return x>=50?["Pass","",1]:["Fail","",0];if(x>=80)return["A","",6];if(x>=70)return["B","",5];if(x>=60)return["C","",4];if(x>=50)return["D","",3];if(x>=40)return["E","",2];if(x>=35)return["F","",1];if(x>=30)return["O","",0];return["F","",0];}
+function subjectComment(x){if(x>=90)return"Exceptional work, keep it up";if(x>=80)return"Outstanding, aim even higher";if(x>=75)return"Very good, you can do better";if(x>=65)return"Good, aim at higher scores";if(x>=60)return"Capable of better performance";if(x>=50)return"Fair, aim higher";if(x>=40)return"A little more reading needed";if(x>=30)return"Should pay more attention";return"Must work extra hard";}
+function initials(name){return (name||"").trim().split(/\s+/).map(w=>w[0]).join("").toUpperCase().slice(0,3)||"-";}
 function login(){auth.signInWithEmailAndPassword(email.value,password.value).catch(e=>msg.innerText=e.message)}
 function signup(){auth.createUserWithEmailAndPassword(email.value,password.value).then(async r=>{
  await db.collection("settings").doc(r.user.uid).set({name:"New School",email:email.value,blocked:false,plan:"Trial",expiry:Date.now()+14*86400000,created:Date.now()});}).catch(e=>msg.innerText=e.message)}
@@ -224,12 +241,15 @@ function loadSchool(){db.collection("settings").doc(uid).onSnapshot(d=>{if(d.exi
  if(myEmail!=OWNER&&schoolData.expiry&&schoolData.expiry<Date.now()){alert("Subscription expired. Pay Basic UGX 150,000 or Pro UGX 250,000 to MTN 0767668810 Kyeyune Edwin to renew.");auth.signOut();return;}
  let days=schoolData.expiry?Math.ceil((schoolData.expiry-Date.now())/86400000):0;
  subLine.innerText=myEmail==OWNER?"👑 Owner account":`💎 ${schoolData.plan||"Trial"} plan • ${days} days left`;
- schName.value=schoolData.name||"";schMotto.value=schoolData.motto||"";schLocation.value=schoolData.location||"";schHead.value=schoolData.head||"";schPin.value=schoolData.pin||"";
+ schName.value=schoolData.name||"";schMotto.value=schoolData.motto||"";schLocation.value=schoolData.location||"";
+ schPhone.value=schoolData.phone||"";schEmail.value=schoolData.schoolEmail||"";schVision.value=schoolData.vision||"";
+ schMission.value=schoolData.mission||"";schNextTerm.value=schoolData.nextTerm||"";
+ schHead.value=schoolData.head||"";schPin.value=schoolData.pin||"";
  if(schoolData.name)schTop.innerText=schoolData.name;
  let ct=schoolData.classTeachers||{};ctS1.value=ct.S1||"";ctS2.value=ct.S2||"";ctS3.value=ct.S3||"";ctS4.value=ct.S4||"";ctS5.value=ct.S5||"";ctS6.value=ct.S6||"";showClass(currentClass);}});}
 async function saveSchool(){let badge=schoolData.badge||"",file=schBadge.files[0];
  if(file){badge=await new Promise(res=>{let img=new Image();img.onload=()=>{let c=document.createElement("canvas");c.width=300;c.height=300;c.getContext("2d").drawImage(img,0,0,300,300);res(c.toDataURL("image/png"));};img.src=URL.createObjectURL(file);});}
- schoolData={...schoolData,name:schName.value,motto:schMotto.value,location:schLocation.value,head:schHead.value,pin:schPin.value,email:myEmail,badge:badge,classTeachers:{S1:ctS1.value,S2:ctS2.value,S3:ctS3.value,S4:ctS4.value,S5:ctS5.value,S6:ctS6.value}};
+ schoolData={...schoolData,name:schName.value,motto:schMotto.value,location:schLocation.value,phone:schPhone.value,schoolEmail:schEmail.value,vision:schVision.value,mission:schMission.value,nextTerm:schNextTerm.value,head:schHead.value,pin:schPin.value,email:myEmail,badge:badge,classTeachers:{S1:ctS1.value,S2:ctS2.value,S3:ctS3.value,S4:ctS4.value,S5:ctS5.value,S6:ctS6.value}};
  await db.collection("settings").doc(uid).set(schoolData);schMsg.innerText="✅ Saved";showClass(currentClass);}
 async function addStudent(){let limit=schoolData.plan=="Trial"?50:schoolData.plan=="Basic"?500:999999;
  if(myEmail!=OWNER&&studentsData.length>=limit){alert("Student limit reached for "+schoolData.plan+" plan ("+limit+"). Tap Subscribe to upgrade.");openPay();return;}
@@ -276,24 +296,37 @@ async function addMark(){let st=studentsData.find(x=>x.id==mStudent.value),exam=
  gradeMsg.innerText=`Saved ${st.name}: ${total}/100 ${g[0]}`;}
 function loadMarks(){db.collection("marks").where("schoolId","==",uid).onSnapshot(s=>{let arr=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
  marksList.innerHTML=arr.map(x=>`<div class="listRow"><span>${x.student}<br><small>${x.subject} - ${x.term} - ${x.score} ${x.grade}</small></span><button class="del" onclick="delDoc('marks','${x.id}','this mark')">Delete</button></div>`).join("");});}
+function fmtDate(d){if(!d)return"-";let x=new Date(d+"T00:00:00");return x.toLocaleDateString("en-GB");}
 function reportHTML(st,mine,position,classSize){let isA=["S5","S6"].includes(st.cls);
  let total=mine.reduce((a,x)=>a+x.score,0),avg=mine.length?total/mine.length:0;
- let general=avg>=80?"First Class":avg>=70?"Second Class Upper":avg>=60?"Second Class Lower":avg>=50?"Third Class":"Pass";
- let remark=avg>=70?"A hardworking and disciplined learner. Keep up the good work and aim higher.":avg>=50?"A fair performance. More effort and consistency will bring better results.":"Needs serious improvement. More effort, discipline and revision required.";
+ let aoiTotal=mine.reduce((a,x)=>a+(((x.aoi1||0)+(x.aoi2||0)+(x.aoi3||0))/3/3*20),0);
+ let overall=avg>=90?"EXCEPTIONAL":avg>=75?"OUTSTANDING":avg>=65?"SATISFACTORY":avg>=50?"MODERATE":"ELEMENTARY";
+ let ctComment=avg>=75?"Achieved competences very well, keep aiming higher.":avg>=50?"Achieved competences well, can still do better.":"Needs more effort and support to achieve competences.";
+ let headComment=avg>=75?"Excellent performance. Maintain the discipline and hard work.":avg>=50?"The learner is proficient in most areas of competence but aim higher next time.":"The learner must work harder next term. Parents, please follow up closely.";
  let termName=rTerm.value.replace("Term 1","First Term").replace("Term 2","Second Term").replace("Term 3","Third Term");
  let ct=(schoolData.classTeachers||{})[st.cls]||"";
  return `<div class="reportBox"><div class="rTop">${schoolData.badge?`<img src="${schoolData.badge}">`:""}
- <div class="rName"><h2>${schoolData.name||"School Name"}</h2><p>${schoolData.motto||""}</p></div>
+ <div class="rName"><h2>${schoolData.name||"School Name"}</h2><p>"${schoolData.motto||""}"</p>
+ <small>${schoolData.location||""} ${schoolData.phone?"• Tel: "+schoolData.phone:""}</small>
+ <small>${schoolData.schoolEmail?"E-mail: "+schoolData.schoolEmail:""}</small></div>
  <div class="rLevel">${isA?"A-Level":"O-Level"}<br>Report Card<span>${rTerm.value}</span></div></div>
- <div class="rInfo"><div><b>Student's Name</b>: ${st.name}</div><div><b>Academic Term</b>: ${termName}, ${new Date().getFullYear()}</div>
+ <div class="rInfo"><div><b>Student's Name</b>: ${st.name.toUpperCase()}</div><div><b>Academic Term</b>: ${termName}, ${new Date().getFullYear()}</div>
  <div><b>Admission No.</b>: ${st.adm||"-"}</div><div><b>Position</b>: ${position} / ${classSize}</div>
  <div><b>Class</b>: ${st.cls.replace("S","S.")} ${st.combo||st.stream||""}</div><div><b>Class Teacher</b>: ${ct}</div></div>
- <table><tr><th>Subject</th><th>AOI 1<br>(/3)</th><th>AOI 2<br>(/3)</th><th>AOI 3<br>(/3)</th><th>End-of-Term<br>Exam (/80)</th><th>Total<br>(/100)</th><th>Grade</th></tr>
- ${mine.map(x=>`<tr><td>${x.subject}</td><td>${Number(x.aoi1||0).toFixed(1)}</td><td>${Number(x.aoi2||0).toFixed(1)}</td><td>${Number(x.aoi3||0).toFixed(1)}</td><td>${Number(x.exam||0).toFixed(1)}</td><td>${Number(x.score).toFixed(1)}</td><td>${x.grade}</td></tr>`).join("")}</table>
- <div class="rBottom"><div class="rBox"><h3>Summary</h3><div class="in">Total Marks : <b>${Math.round(total)} / ${mine.length*100}</b><br>Percentage : <b>${avg.toFixed(1)}%</b><br>Position : <b>${position} / ${classSize}</b><br>General Remark : <b>${general}</b></div></div>
- <div class="rBox rRemark"><h3 style="text-align:center;font-style:italic">Teacher's Remark</h3><div class="in">${remark}</div></div></div>
+ <table><tr><th>Subject</th><th>AOI<br>Out of 20</th><th>Exam<br>Out of 80</th><th>Total<br>(/100)</th><th>Grade</th><th>Teacher's Comment</th><th>Initials</th></tr>
+ ${mine.map(x=>{let aoi20=((x.aoi1||0)+(x.aoi2||0)+(x.aoi3||0))/3/3*20;
+  return `<tr><td>${x.subject}</td><td>${aoi20.toFixed(1)}</td><td>${Number(x.exam||0).toFixed(1)}</td><td>${Number(x.score).toFixed(1)}</td><td>${x.grade}</td><td class="comment">${subjectComment(x.score)}</td><td>${initials(x.teacher)}</td></tr>`}).join("")}
+ <tr class="totalRow"><td>Total</td><td>${aoiTotal.toFixed(1)}</td><td></td><td>${total.toFixed(1)}</td><td colspan="3">Subjects done: ${mine.length}</td></tr>
+ <tr class="totalRow"><td>Average</td><td colspan="2">${avg.toFixed(1)}%</td><td colspan="2">Position: ${position} / ${classSize}</td><td colspan="2">Overall: <b>${overall}</b></td></tr></table>
+ <div class="scale"><div class="scaleHead">Grade Scale</div><div class="scaleHead">A</div><div class="scaleHead">B</div><div class="scaleHead">C</div><div class="scaleHead">D</div><div class="scaleHead">E</div>
+ <div>Subjects done: ${mine.length}</div><div>100-90</div><div>89-75</div><div>74-65</div><div>64-50</div><div>49-01</div></div>
+ <p style="margin:8px 2px;font-size:15px">A-Exceptional, B-Outstanding, C-Satisfactory, D-Basic, E-Elementary</p>
+ <div class="rComments">
+ <div><b>Class Teacher's Comment</b><span>${ctComment}</span></div>
+ <div><b>Headteacher's Comment</b><span>${headComment}</span></div></div>
+ <div class="rDates"><div><b>Next term begins:</b> ${fmtDate(schoolData.nextTerm)}</div><div><b>Date Printed:</b> ${new Date().toLocaleDateString("en-GB")}</div></div>
  <div class="rSign"><div class="line">Class Teacher<br><b>${ct}</b></div><div class="line">Head Teacher<br><b>${schoolData.head||""}</b></div></div>
- <div class="rFoot">${schoolData.motto||"Learn • Excel • Serve"}</div></div>`;}
+ <div class="rFoot"><b>Motto:</b> ${schoolData.motto||""}<br><b>Vision:</b> ${schoolData.vision||""}<br><b>Mission:</b> ${schoolData.mission||""}</div></div>`;}
 async function getMarks(){let snap=await db.collection("marks").where("schoolId","==",uid).get();
  return snap.docs.map(d=>d.data()).filter(x=>x.term==rTerm.value);}
 function positions(all,cls){let mates=studentsData.filter(x=>x.cls==cls);
