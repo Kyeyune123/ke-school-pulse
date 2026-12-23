@@ -392,7 +392,46 @@ async function addStudent(){let data={schoolId:uid,name:sName.value,adm:sAdm.val
  await db.collection("students").add(data);currentClass=sClass.value;sName.value="";sAdm.value="";sStream.value="";sCombo.value="";}
 function loadStudents(){db.collection("students").where("schoolId","==",uid).onSnapshot(s=>{studentsData=s.docs.map(d=>({id:d.id,...d.data()}));totalStudents.innerText=studentsData.length;
  classCounts.innerHTML=["S1","
-   function setBulkClass(cls){bulkClass=cls;renderBulk();}
+  let o=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");mStudent.innerHTML=o;rStudent.innerHTML=o;showClass(currentClass);renderAttendance();renderBulk();}
+   async function addTeacher(){let c=[...document.querySelectorAll(".tCls:checked")].map(x=>x.value);if(!c.length){alert("Tick class");return;}
+ await db.collection("teachers").add({schoolId:uid,name:tName.value,subject:tSubject.value,cls:c.join(", "),phone:tPhone.value});}
+function loadTeachers(){db.collection("teachers").where("schoolId","==",uid).onSnapshot(s=>{totalTeachers.innerText=s.size;
+ teachers.innerHTML=s.docs.map(d=>{let x=d.data();return `<div class="listRow"><span>${x.name}<br><small>${x.subject} - ${x.cls}</small></span><button class="del" onclick="delDoc('teachers','${d.id}','${x.name}')">Delete</button></div>`}).join("");});}
+function renderAttendance(){let list=studentsData.filter(x=>x.cls==attClass.value).sort((a,b)=>a.name.localeCompare(b.name));
+ attList.innerHTML=list.length?list.map(x=>`<label class="attRow"><span>${x.name}</span><input type="checkbox" class="attCheck" value="${x.id}" checked></label>`).join(""):"<p>No students in "+attClass.value+"</p>";}
+async function saveAttendance(){let checks=[...document.querySelectorAll(".attCheck")];if(!checks.length){alert("No students");return;}
+ for(let c of checks){let st=studentsData.find(x=>x.id==c.value);
+  await db.collection("attendance").doc(uid+"_"+attDate.value+"_"+st.id).set({schoolId:uid,studentId:st.id,student:st.name,cls:st.cls,date:attDate.value,present:c.checked});}
+ attMsg.innerText="✅ Attendance saved for "+attClass.value+" on "+attDate.value;}
+function loadAttendance(){db.collection("attendance").where("schoolId","==",uid).onSnapshot(s=>{attData=s.docs.map(d=>d.data());
+ let today=new Date().toISOString().slice(0,10);
+ presentToday.innerText=attData.filter(x=>x.date==today&&x.present).length;
+ absentToday.innerText=attData.filter(x=>x.date==today&&!x.present).length;
+ let groups={};attData.forEach(x=>{let k=x.date+" "+x.cls;groups[k]=groups[k]||{p:0,a:0};x.present?groups[k].p++:groups[k].a++;});
+ attSummary.innerHTML=Object.keys(groups).sort().reverse().slice(0,20).map(k=>`<div class="listRow"><span>${k}</span><b>✅ ${groups[k].p} &nbsp; ❌ ${groups[k].a}</b></div>`).join("")||"No attendance yet";});}
+async function addEarning(){if(!earnSchool.value||!Number(earnAmount.value)){alert("Enter school and amount");return;}
+ await db.collection("ownerPayments").add({school:earnSchool.value,email:"",plan:earnPlan.value,
+  amount:Number(earnAmount.value),created:Date.now()});
+ earnMsg.innerText="✅ Payment recorded";earnSchool.value="";}
+function loadEarnings(){db.collection("ownerPayments").onSnapshot(s=>{
+ earningsData=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
+ let total=earningsData.reduce((a,x)=>a+Number(x.amount||0),0);
+ let now=new Date(),month=earningsData.filter(x=>{let d=new Date(x.created);
+  return d.getMonth()==now.getMonth()&&d.getFullYear()==now.getFullYear();})
+  .reduce((a,x)=>a+Number(x.amount||0),0);
+ totalEarned.innerText="UGX "+total.toLocaleString();
+ paidSchools.innerText=earningsData.length;
+ earnedThisMonth.innerText="UGX "+month.toLocaleString();
+ renderSavings();
+ earningsList.innerHTML=earningsData.map(x=>`<div class="listRow"><span><b>${x.school}</b><br><small>${x.plan} • ${new Date(x.created).toLocaleDateString("en-GB")}<br>${x.email||""}</small></span><span><b>UGX ${Number(x.amount).toLocaleString()}</b><br><button class="del" onclick="delDoc('ownerPayments','${x.id}','this payment')">Delete</button></span></div>`).join("")||"No payments yet. First school loading 🔥";});}
+async function addTimetable(){if(!ttTime.value){alert("Enter time");return;}
+ await db.collection("timetable").add({schoolId:uid,cls:ttClass.value,day:ttDay.value,time:ttTime.value,subject:ttSubject.value,teacher:ttTeacher.value,created:Date.now()});
+ ttView.value=ttClass.value;ttTime.value="";}
+function loadTimetable(){db.collection("timetable").where("schoolId","==",uid).onSnapshot(s=>{ttData=s.docs.map(d=>({id:d.id,...d.data()}));renderTimetable();});}
+function renderTimetable(){let days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+ let list=ttData.filter(x=>x.cls==ttView.value);
+ ttList.innerHTML=days.map(day=>{let lessons=list.filter(x=>x.day==day);
+  return lessons.length?`<h3 style="margin-top:18px">${day}</h3>`+lessons.map(x=>`<div class="listRow"><span><b>${x.time}</b><br>${x.subject}<br><small>${x.teacher||""}</small></span><button class="del" onclick="delDoc('timetable','${x.id}','this lesson')">Delete</button></div>`).join(""):"";}).join("")||"<p>No timetable for "+ttView.value+" yet.</p>";}                     function setBulkClass(cls){bulkClass=cls;renderBulk();}
 function setBulkSubject(subject,btn){bulkSubject=subject;
  document.querySelectorAll("#bulkSubjectChips button").forEach(b=>b.classList.remove("active"));
  if(btn)btn.classList.add("active");renderBulk();}
