@@ -499,4 +499,5 @@ async function makeReport(){let st=studentsData.find(x=>x.id==rStudent.value),al
 async function makeAllReports(){let all=await getMarks(),p=positions(all,rClass.value);
  let mates=studentsData.filter(x=>x.cls==rClass.value).sort((a,b)=>a.name.localeCompare(b.name));
  report.innerHTML=mates.map(st=>reportHTML(st,all.filter(x=>x.studentId==st.id),p.ranked.findIndex(x=>x.id==st.id)+1,p.size)).join("");}
+ function openPay(id){if(window.payStudent)payStudent.value=id;let m=document.getElementById("payModal");if(m)m.style.display="flex";else if(window.show)show("fees");}
 </script></body></html>
