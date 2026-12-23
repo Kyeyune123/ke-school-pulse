@@ -457,7 +457,7 @@ async function saveBulkMarks(){let rows=[...document.querySelectorAll(".bExam")]
   let a3=document.querySelector(`.bA3[data-id="${id}"]`).value;
   let exam=examInput.value;
   if(a1==""&&a2==""&&a3==""&&exam==""){skipped++;continue;}
-  a1=Number(a1||0);a2=Number(a2||0);a3=Number(a3     
+  a1=Number(a1||0);a2=Number(a2||0);a3=Number(a3 ||0);exam=Number(exam||0);db.collection("marks").doc(id).set({aoi1:a1,aoi2:a2,aoi3:a3,exam},{merge:true});}alert("Saved");if(window.loadMarks)loadMarks();}    
                 function fmtDate(d){if(!d)return"-";let x=new Date(d+"T00:00:00");return x.toLocaleDateString("en-GB");}
 function reportHTML(st,mine,position,classSize){let isA=["S5","S6"].includes(st.cls);
  let total=mine.reduce((a,x)=>a+x.score,0),avg=mine.length?total/mine.length:0;
