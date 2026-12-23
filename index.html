@@ -414,4 +414,65 @@ function editMark(id){let x=marksData.find(m=>m.id==id);if(!x)return;editingMark
  markFormTitle.innerText="✏️ Edit Mark";markBtn.innerText="Save Changes";cancelMarkEdit.classList.remove("hide");window.scrollTo(0,0);}
 function cancelEditMark(){editingMarkId="";aoi1.value="";aoi2.value="";aoi3.value="";mScore.value="";
  markFormTitle.innerText="✏️ Feed AOIs + Exam";markBtn.innerText="Save AOIs + Marks";cancelMarkEdit.classList.add("hide");}
-async function addMark(){
+async function addMark(){let st=studentsData.find(x=>x.id==mStudent.value),exam=Number(mScore.value),a1=Number(aoi1.value),a2=Number(aoi2.value),a3=Number(aoi3.value);
+ if([a1,a2,a3].some(x=>x<0||x>3)){alert("AOI must be 0 to 3");return;} if(exam<0||exam>80){alert("Exam must be 0 to 80");return;}
+ let duplicate=marksData.find(x=>x.studentId==st.id&&x.subject==mSubject.value&&x.term==mTerm.value&&x.id!=editingMarkId);
+ if(duplicate){alert("⚠️ "+st.name+" already has "+mSubject.value+" marks for "+mTerm.value+". Use Edit on the saved mark instead.");return;}
+ let avg=(a1+a2+a3)/3,isA=["S5","S6"].includes(st.cls);
+ let total=isA?Math.round(exam/80*100*10)/10:Math.round((avg/3*20+exam)*10)/10,g=isA?aGrade(total,mSubject.value):oGrade(total);
+ let data={schoolId:uid,studentId:st.id,student:st.name,cls:st.cls,subject:mSubject.value,term:mTerm.value,teacher:mTeacher.value,aoi1:a1,aoi2:a2,aoi3:a3,exam:exam,score:total,grade:g[0],points:g[2]||0};
+ if(editingMarkId){await db.collection("marks").doc(editingMarkId).update(data);gradeMsg.innerText="✅ Updated "+st.name+": "+total+"/100 "+g[0];cancelEditMark();}
+ else{await db.collection("marks").add({...data,created:Date.now()});gradeMsg.innerText=`Saved ${st.name}: ${total}/100 ${g[0]}`;}}
+function toggleAllMarks(box){document.querySelectorAll(".markCheck").forEach(c=>c.checked=box.checked);}
+async function deleteSelectedMarks(){let selected=[...document.querySelectorAll(".markCheck:checked")];
+ if(!selected.length){alert("Tick marks to delete first");return;}
+ if(schoolData.pin&&prompt("Enter Admin PIN to delete")!=schoolData.pin){alert("Wrong PIN");return;}
+ if(!confirm("Delete "+selected.length+" selected mark(s)?"))return;
+ for(let c of selected)await db.collection("marks").doc(c.value).delete();
+ selectAllMarks.checked=false;gradeMsg.innerText="🗑️ Deleted "+selected.length+" mark(s)";}
+function loadMarks(){db.collection("marks").where("schoolId","==",uid).onSnapshot(s=>{marksData=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
+ marksList.innerHTML=marksData.map(x=>`<div class="markRow"><input type="checkbox" class="markCheck" value="${x.id}"><span>${x.student}<br><small>${x.subject} - ${x.term} - ${x.score} ${x.grade}</small></span><button class="editBtn" onclick="editMark('${x.id}')">Edit</button><button class="del" onclick="delDoc('marks','${x.id}','this mark')">Delete</button></div>`).join("")||"No marks yet";});}
+function fmtDate(d){if(!d)return"-";let x=new Date(d+"T00:00:00");return x.toLocaleDateString("en-GB");}
+function reportHTML(st,mine,position,classSize){let isA=["S5","S6"].includes(st.cls);
+ let total=mine.reduce((a,x)=>a+x.score,0),avg=mine.length?total/mine.length:0;
+ let aoiTotal=mine.reduce((a,x)=>a+(((x.aoi1||0)+(x.aoi2||0)+(x.aoi3||0))/3/3*20),0);
+ let overall=avg>=90?"EXCEPTIONAL":avg>=75?"OUTSTANDING":avg>=65?"SATISFACTORY":avg>=50?"MODERATE":"ELEMENTARY";
+ let ctComment=avg>=75?"Achieved competences very well, keep aiming higher.":avg>=50?"Achieved competences well, can still do better.":"Needs more effort and support to achieve competences.";
+ let headComment=avg>=75?"Excellent performance. Maintain the discipline and hard work.":avg>=50?"The learner is proficient in most areas of competence but aim higher next time.":"The learner must work harder next term. Parents, please follow up closely.";
+ let termName=rTerm.value.replace("Term 1","First Term").replace("Term 2","Second Term").replace("Term 3","Third Term");
+ let ct=(schoolData.classTeachers||{})[st.cls]||"";
+ return `<div class="reportBox"><div class="rTop">${schoolData.badge?`<img src="${schoolData.badge}">`:""}
+ <div class="rName"><h2>${schoolData.name||"School Name"}</h2><p>"${schoolData.motto||""}"</p>
+ <small>${schoolData.location||""} ${schoolData.phone?"• Tel: "+schoolData.phone:""}</small>
+ <small>${schoolData.schoolEmail?"E-mail: "+schoolData.schoolEmail:""}</small></div>
+ <div class="rLevel">${isA?"A-Level":"O-Level"}<br>Report Card<span>${rTerm.value}</span></div></div>
+ <div class="rInfo"><div><b>Student's Name</b>: ${st.name.toUpperCase()}</div><div><b>Academic Term</b>: ${termName}, ${new Date().getFullYear()}</div>
+ <div><b>Admission No.</b>: ${st.adm||"-"}</div><div><b>Position</b>: ${position} / ${classSize}</div>
+ <div><b>Class</b>: ${st.cls.replace("S","S.")} ${st.combo||st.stream||""}</div><div><b>Class Teacher</b>: ${ct}</div></div>
+ <table><tr><th>Subject</th><th>AOI<br>Out of 20</th><th>Exam<br>Out of 80</th><th>Total<br>(/100)</th><th>Grade</th><th>Teacher's Comment</th><th>Initials</th></tr>
+ ${mine.map(x=>{let aoi20=((x.aoi1||0)+(x.aoi2||0)+(x.aoi3||0))/3/3*20;
+  return `<tr><td>${x.subject}</td><td>${aoi20.toFixed(1)}</td><td>${Number(x.exam||0).toFixed(1)}</td><td>${Number(x.score).toFixed(1)}</td><td>${x.grade}</td><td class="comment">${subjectComment(x.score)}</td><td>${initials(x.teacher)}</td></tr>`}).join("")}
+ <tr class="totalRow"><td>Total</td><td>${aoiTotal.toFixed(1)}</td><td></td><td>${total.toFixed(1)}</td><td colspan="3">Subjects done: ${mine.length}</td></tr>
+ <tr class="totalRow"><td>Average</td><td colspan="2">${avg.toFixed(1)}%</td><td colspan="2">Position: ${position} / ${classSize}</td><td colspan="2">Overall: <b>${overall}</b></td></tr></table>
+ <div class="scale"><div class="scaleHead">Grade Scale</div><div class="scaleHead">A</div><div class="scaleHead">B</div><div class="scaleHead">C</div><div class="scaleHead">D</div><div class="scaleHead">E</div>
+ <div>Subjects done: ${mine.length}</div><div>100-90</div><div>89-75</div><div>74-65</div><div>64-50</div><div>49-01</div></div>
+ <p style="margin:8px 2px;font-size:15px">A-Exceptional, B-Outstanding, C-Satisfactory, D-Basic, E-Elementary</p>
+ <div class="rComments">
+ <div><b>Class Teacher's Comment</b><span>${ctComment}</span></div>
+ <div><b>Headteacher's Comment</b><span>${headComment}</span></div></div>
+ <div class="rDates"><div><b>Next term begins:</b> ${fmtDate(schoolData.nextTerm)}</div><div><b>Date Printed:</b> ${new Date().toLocaleDateString("en-GB")}</div></div>
+ <div class="rSign"><div class="line">Class Teacher<br><b>${ct}</b></div><div class="line">Head Teacher<br><b>${schoolData.head||""}</b></div></div>
+ <div class="rFoot"><b>Motto:</b> ${schoolData.motto||""}<br><b>Vision:</b> ${schoolData.vision||""}<br><b>Mission:</b> ${schoolData.mission||""}</div></div>`;}
+async function getMarks(){let snap=await db.collection("marks").where("schoolId","==",uid).get();
+ return snap.docs.map(d=>d.data()).filter(x=>x.term==rTerm.value);}
+function positions(all,cls){let mates=studentsData.filter(x=>x.cls==cls);
+ let ranked=mates.map(st=>{let m=all.filter(x=>x.studentId==st.id);
+  return{id:st.id,avg:m.length?m.reduce((a,x)=>a+x.score,0)/m.length:0};}).sort((a,b)=>b.avg-a.avg);
+ return{ranked,size:mates.length};}
+async function makeReport(){let st=studentsData.find(x=>x.id==rStudent.value),all=await getMarks();
+ let p=positions(all,st.cls),pos=p.ranked.findIndex(x=>x.id==st.id)+1;
+ report.innerHTML=reportHTML(st,all.filter(x=>x.studentId==st.id),pos,p.size);}
+async function makeAllReports(){let all=await getMarks(),p=positions(all,rClass.value);
+ let mates=studentsData.filter(x=>x.cls==rClass.value).sort((a,b)=>a.name.localeCompare(b.name));
+ report.innerHTML=mates.map(st=>reportHTML(st,all.filter(x=>x.studentId==st.id),p.ranked.findIndex(x=>x.id==st.id)+1,p.size)).join("");}
+</script></body></html>
