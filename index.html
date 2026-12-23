@@ -23,6 +23,12 @@ button{background:linear-gradient(135deg,#0037a6,#0057ff);color:#fff;border:0;fo
 .checks{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.checks label{background:#eef3ff;padding:12px;border-radius:12px;text-align:center}.checks input{width:auto}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:grid;grid-template-columns:repeat(5,1fr);padding:10px 4px 14px;box-shadow:0 -6px 24px rgba(0,0,0,.12);z-index:9}
 nav button{background:none;color:#667;padding:6px 2px;margin:0;font-size:12px}nav button.active{color:#0057ff}nav span{display:block;font-size:22px}
+.payFab{position:fixed;right:16px;bottom:96px;width:auto;z-index:20;background:linear-gradient(135deg,#ffc400,#ff8f00);color:#001e5c;padding:14px 18px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.modal{position:fixed;inset:0;background:rgba(0,10,40,.65);z-index:50;display:grid;place-items:center;padding:18px}
+.modalBox{background:#fff;border-radius:24px;padding:22px;max-width:420px;width:100%;text-align:center}
+.payNum{font-size:30px;font-weight:900;letter-spacing:1px;background:#fff8e1;border:2px dashed #ffc400;border-radius:16px;padding:16px;margin:12px 0;color:#001e5c}
+.planPick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.planPick button{background:#eef3ff;color:#123a9c}.planPick button.active{background:#123a9c;color:#fff}
+.wa{background:#25d366!important}.callBtn{background:#ffc400!important;color:#001e5c!important}
 #report{overflow-x:auto}.reportBox{width:760px;background:#fff;color:#061a4d;font-family:Georgia,serif;padding:14px;margin-bottom:20px}
 .rTop{display:flex;align-items:center;gap:14px;border-bottom:10px solid #002a7a;border-radius:0 0 60px 0;padding-bottom:10px;position:relative}
 .rTop:after{content:"";position:absolute;left:0;right:0;bottom:-16px;height:6px;background:#ffc400;border-radius:50%}
@@ -39,14 +45,14 @@ nav button{background:none;color:#667;padding:6px 2px;margin:0;font-size:12px}na
 .rRemark .in{background:#eaf1ff;text-align:center;font-style:italic;font-size:19px;min-height:92px}
 .rSign{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:40px;text-align:center;font-size:17px}.rSign .line{border-top:2px solid #002a7a;padding-top:8px}
 .rFoot{margin:20px -14px -14px;background:#002a7a;color:#fff;text-align:center;font-size:24px;font-style:italic;padding:20px;border-top:7px solid #ffc400;border-radius:60px 0 0 0}
-@media print{body{background:#fff;padding:0}header,nav,#loginBox,.card{display:none!important}#reportCard{display:block!important;margin:0;padding:0;box-shadow:none}#reportCard h3,#reportCard select,#reportCard button,#reportCard label{display:none!important}.reportBox{width:100%;page-break-after:always}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{body{background:#fff;padding:0}header,nav,#loginBox,.card,.payFab,.modal{display:none!important}#reportCard{display:block!important;margin:0;padding:0;box-shadow:none}#reportCard h3,#reportCard select,#reportCard button,#reportCard label{display:none!important}.reportBox{width:100%;page-break-after:always}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style></head><body>
 <header><div class="logo"><div class="badge">K</div><div><h2>KE School Pulse</h2><p id="schTop">Secondary S1 - S6 • AOI 1-3</p></div></div></header>
 <div id="loginBox" class="card"><h3>Welcome 👋</h3>
 <input id="email" placeholder="School email"><input id="password" type="password" placeholder="Password">
 <button onclick="login()">Login</button>
 <button onclick="signup()" style="background:#eef3ff;color:#123a9c">Create School Account - 14 Days Free Trial</button>
-<p>💎 Basic: UGX 150,000/term &nbsp;•&nbsp; Pro: UGX 250,000/term<br><small>Pay by Mobile Money, owner activates your school.</small></p>
+<button onclick="openPay()" style="background:linear-gradient(135deg,#ffc400,#ff8f00);color:#001e5c">💎 Subscribe / Pay</button>
 <p id="msg"></p></div>
 <div id="app" class="hide">
 <section id="tab-home">
@@ -103,22 +109,44 @@ nav button{background:none;color:#667;padding:6px 2px;margin:0;font-size:12px}na
 <select id="rClass"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select>
 <button onclick="makeAllReports()">Generate All Reports in Class</button>
 <button onclick="window.print()">Print / Save PDF</button><div id="report"></div></div></section>
+<button class="payFab" onclick="openPay()">💎 Subscribe</button>
 <nav>
 <button class="active" onclick="tab('home',this)"><span>🏠</span>Home</button>
 <button onclick="tab('students',this)"><span>🎓</span>Students</button>
 <button onclick="tab('teachers',this)"><span>👩‍🏫</span>Teachers</button>
 <button onclick="tab('marks',this)"><span>✏️</span>Marks</button>
 <button onclick="tab('report',this)"><span>🧾</span>Report</button></nav></div>
+<div id="payModal" class="modal hide"><div class="modalBox">
+<h2>💎 KE School Pulse Subscription</h2>
+<div class="planPick">
+<button id="pickBasic" onclick="pickPlan('Basic',150000,this)">Basic<br>UGX 150,000/term<br><small>Max 500 students</small></button>
+<button id="pickPro" class="active" onclick="pickPlan('Pro',250000,this)">Pro ⭐<br>UGX 250,000/term<br><small>Unlimited students</small></button></div>
+<p>Pay by <b>MTN Mobile Money</b> to:</p>
+<div class="payNum" onclick="copyNum()">0767668810</div>
+<p><b>Kyeyune Edwin</b><br><small>Tap number to copy</small></p>
+<p id="payMsg"></p>
+<button class="callBtn" onclick="location.href='tel:0767668810'">📞 Call 0767668810</button>
+<button class="wa" onclick="sendWhatsApp()">🟢 I Have Paid - WhatsApp Proof</button>
+<button onclick="closePay()" style="background:#eef3ff;color:#123a9c">Close</button>
+</div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
-const OWNER="kyeyuneedwin93@gmail.com";
-let studentsData=[],schoolData={},currentClass="S1",uid="",myEmail="";
+const OWNER="kyeyuneedwin93@gmail.com",PAY_NUM="0767668810";
+let studentsData=[],schoolData={},currentClass="S1",uid="",myEmail="",selectedPlan="Pro",selectedAmount=250000;
 const subjects=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition","General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal"];
 mSubject.innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");
+function openPay(){payModal.classList.remove("hide")}
+function closePay(){payModal.classList.add("hide")}
+function pickPlan(plan,amount,btn){selectedPlan=plan;selectedAmount=amount;
+ document.querySelectorAll(".planPick button").forEach(b=>b.classList.remove("active"));btn.classList.add("active");}
+async function copyNum(){try{await navigator.clipboard.writeText(PAY_NUM);payMsg.innerText="✅ Number copied: "+PAY_NUM;}catch(e){payMsg.innerText=PAY_NUM;}}
+function sendWhatsApp(){let school=schoolData.name||"My School",mail=myEmail||email.value||"";
+ let text=`Hello Kyeyune Edwin, I have paid UGX ${selectedAmount.toLocaleString()} for KE School Pulse ${selectedPlan} plan. School: ${school}. Email: ${mail}. Please activate my subscription.`;
+ window.open("https://wa.me/256767668810?text="+encodeURIComponent(text),"_blank");}
 function tab(n,btn){["home","students","teachers","marks","report"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("hide",x!=n));
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));if(btn)btn.classList.add("active");window.scrollTo(0,0);}
 function oGrade(x){if(x>=90)return["A*"];if(x>=80)return["A"];if(x>=70)return["B"];if(x>=60)return["C"];if(x>=50)return["D"];if(x>=40)return["E"];if(x>=30)return["F"];return["G"];}
@@ -165,8 +193,8 @@ function showClass(cls){currentClass=cls;
  classTeacherLine.innerHTML="<b>Class Teacher:</b> "+((schoolData.classTeachers||{})[cls]||"Not set");
  classList.innerHTML=list.length?list.map((x,i)=>`<div class="listRow"><span><b>${i+1}.</b> ${x.name}<br><small>${x.adm||""} ${x.stream||""} ${x.combo||""}</small></span><span><button class="enter" onclick="goMarks('${x.id}')">AOI</button><button class="del" onclick="delDoc('students','${x.id}','${x.name}')">Delete</button></span></div>`).join(""):"<p>No students in "+cls+" yet.</p>";}
 function loadSchool(){db.collection("settings").doc(uid).onSnapshot(d=>{if(d.exists){schoolData=d.data();
- if(myEmail!=OWNER&&schoolData.blocked){alert("Your school account is blocked. Contact KE School Pulse.");auth.signOut();return;}
- if(myEmail!=OWNER&&schoolData.expiry&&schoolData.expiry<Date.now()){alert("Subscription expired. Pay Basic UGX 150,000 or Pro UGX 250,000 by Mobile Money to renew.");auth.signOut();return;}
+ if(myEmail!=OWNER&&schoolData.blocked){alert("Your school account is blocked. Contact KE School Pulse on 0767668810.");auth.signOut();return;}
+ if(myEmail!=OWNER&&schoolData.expiry&&schoolData.expiry<Date.now()){alert("Subscription expired. Pay Basic UGX 150,000 or Pro UGX 250,000 to MTN 0767668810 Kyeyune Edwin to renew.");auth.signOut();return;}
  let days=schoolData.expiry?Math.ceil((schoolData.expiry-Date.now())/86400000):0;
  subLine.innerText=myEmail==OWNER?"👑 Owner account":`💎 ${schoolData.plan||"Trial"} plan • ${days} days left`;
  schName.value=schoolData.name||"";schMotto.value=schoolData.motto||"";schLocation.value=schoolData.location||"";schHead.value=schoolData.head||"";schPin.value=schoolData.pin||"";
@@ -177,7 +205,7 @@ async function saveSchool(){let badge=schoolData.badge||"",file=schBadge.files[0
  schoolData={...schoolData,name:schName.value,motto:schMotto.value,location:schLocation.value,head:schHead.value,pin:schPin.value,email:myEmail,badge:badge,classTeachers:{S1:ctS1.value,S2:ctS2.value,S3:ctS3.value,S4:ctS4.value,S5:ctS5.value,S6:ctS6.value}};
  await db.collection("settings").doc(uid).set(schoolData);schMsg.innerText="✅ Saved";showClass(currentClass);}
 async function addStudent(){let limit=schoolData.plan=="Trial"?50:schoolData.plan=="Basic"?500:999999;
- if(myEmail!=OWNER&&studentsData.length>=limit){alert("Student limit reached for "+schoolData.plan+" plan ("+limit+"). Upgrade to continue.");return;}
+ if(myEmail!=OWNER&&studentsData.length>=limit){alert("Student limit reached for "+schoolData.plan+" plan ("+limit+"). Tap Subscribe to upgrade.");openPay();return;}
  await db.collection("students").add({schoolId:uid,name:sName.value,adm:sAdm.value,cls:sClass.value,stream:sStream.value,combo:sCombo.value});currentClass=sClass.value;sName.value="";sAdm.value="";sStream.value="";sCombo.value="";}
 function loadStudents(){db.collection("students").where("schoolId","==",uid).onSnapshot(s=>{studentsData=s.docs.map(d=>({id:d.id,...d.data()}));totalStudents.innerText=studentsData.length;
  classCounts.innerHTML=["S1","S2","S3","S4","S5","S6"].map(c=>`<div class="stat2"><b>${studentsData.filter(x=>x.cls==c).length}</b>${c}</div>`).join("");
