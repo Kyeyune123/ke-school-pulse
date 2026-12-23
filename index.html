@@ -13,6 +13,7 @@ input,select,button{width:100%;padding:14px;margin:6px 0;border:1.5px solid #dbe
 button{background:linear-gradient(135deg,#0037a6,#0057ff);color:#fff;border:0;font-weight:800}
 .del{width:auto;background:#ffe8e8;color:#c62828;padding:8px 12px;margin:2px;font-size:13px}
 .enter{width:auto;background:#e6f4ea;color:#137333;padding:8px 12px;margin:2px;font-size:13px}
+.planBtn{width:auto;background:#fff3cd;color:#7a5b00;padding:8px 12px;margin:2px;font-size:13px}
 .clsBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .clsBtns button{background:#eef3ff;color:#123a9c}.clsBtns button.active{background:#123a9c;color:#fff}
 .listRow{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #edf1f9;padding:12px 2px}
@@ -44,14 +45,16 @@ nav button{background:none;color:#667;padding:6px 2px;margin:0;font-size:12px}na
 <div id="loginBox" class="card"><h3>Welcome 👋</h3>
 <input id="email" placeholder="School email"><input id="password" type="password" placeholder="Password">
 <button onclick="login()">Login</button>
-<button onclick="signup()" style="background:#eef3ff;color:#123a9c">Create School Account</button>
+<button onclick="signup()" style="background:#eef3ff;color:#123a9c">Create School Account - 14 Days Free Trial</button>
+<p>💎 Basic: UGX 150,000/term &nbsp;•&nbsp; Pro: UGX 250,000/term<br><small>Pay by Mobile Money, owner activates your school.</small></p>
 <p id="msg"></p></div>
 <div id="app" class="hide">
 <section id="tab-home">
 <div class="card"><h3>📊 Dashboard</h3>
 <div class="grid"><div class="stat"><b id="totalStudents">0</b>Students</div>
 <div class="stat"><b id="totalTeachers">0</b>Teachers</div></div><br>
-<div class="grid" id="classCounts"></div></div>
+<div class="grid" id="classCounts"></div>
+<p id="subLine" style="font-weight:bold"></p></div>
 <div class="card hide" id="ownerCard"><h3>👑 Owner Panel</h3><p>All schools using KE School Pulse:</p><div id="ownerList"></div></div>
 <div class="card"><h3>🏫 School Setup</h3>
 <input id="schName" placeholder="School name"><input id="schMotto" placeholder="Motto">
@@ -122,7 +125,7 @@ function oGrade(x){if(x>=90)return["A*"];if(x>=80)return["A"];if(x>=70)return["B
 function aGrade(x,s){if(s.startsWith("Sub")||s=="General Paper")return x>=50?["Pass","",1]:["Fail","",0];if(x>=80)return["A","",6];if(x>=70)return["B","",5];if(x>=60)return["C","",4];if(x>=50)return["D","",3];if(x>=40)return["E","",2];if(x>=35)return["F","",1];if(x>=30)return["O","",0];return["F","",0];}
 function login(){auth.signInWithEmailAndPassword(email.value,password.value).catch(e=>msg.innerText=e.message)}
 function signup(){auth.createUserWithEmailAndPassword(email.value,password.value).then(async r=>{
- await db.collection("settings").doc(r.user.uid).set({name:"New School",email:email.value,blocked:false,created:Date.now()});}).catch(e=>msg.innerText=e.message)}
+ await db.collection("settings").doc(r.user.uid).set({name:"New School",email:email.value,blocked:false,plan:"Trial",expiry:Date.now()+14*86400000,created:Date.now()});}).catch(e=>msg.innerText=e.message)}
 function logout(){auth.signOut()}
 auth.onAuthStateChanged(async u=>{loginBox.classList.toggle("hide",!!u);app.classList.toggle("hide",!u);
  if(u){uid=u.uid;myEmail=(u.email||"").toLowerCase();
@@ -132,12 +135,19 @@ async function migrateOld(){if(myEmail!=OWNER)return;
  for(let col of["students","teachers","marks"]){let s=await db.collection(col).get();
   for(let d of s.docs){if(!d.data().schoolId)await d.ref.update({schoolId:uid});}}
  let old=await db.collection("settings").doc("school").get(),mine=await db.collection("settings").doc(uid).get();
- if(old.exists&&!mine.exists)await db.collection("settings").doc(uid).set({...old.data(),email:myEmail});}
+ if(old.exists&&!mine.exists)await db.collection("settings").doc(uid).set({...old.data(),email:myEmail,plan:"Pro",expiry:Date.now()+3650*86400000});}
 function loadOwner(){db.collection("settings").onSnapshot(s=>{
- ownerList.innerHTML=s.docs.filter(d=>d.id!="school").map(d=>{let x=d.data();
-  return `<div class="listRow"><span><b>${x.name||"New School"}</b><br><small>${x.email||""} ${x.blocked?"⛔ BLOCKED":"✅ Active"}</small></span>
-  <span><button class="enter" onclick="toggleBlock('${d.id}',${!!x.blocked})">${x.blocked?"Unblock":"Block"}</button>
+ ownerList.innerHTML=s.docs.filter(d=>d.id!="school").map(d=>{let x=d.data(),days=x.expiry?Math.ceil((x.expiry-Date.now())/86400000):0;
+  return `<div class="listRow"><span><b>${x.name||"New School"}</b><br><small>${x.email||""}<br>💎 ${x.plan||"No plan"} • ${days>0?days+" days left":"⛔ EXPIRED"} ${x.blocked?"• BLOCKED":""}</small></span>
+  <span><button class="planBtn" onclick="activate('${d.id}','Trial',14)">Trial 14d</button>
+  <button class="enter" onclick="activate('${d.id}','Basic',120)">Basic 150k</button>
+  <button class="enter" onclick="activate('${d.id}','Pro',120)">Pro 250k</button>
+  <button class="planBtn" onclick="toggleBlock('${d.id}',${!!x.blocked})">${x.blocked?"Unblock":"Block"}</button>
   <button class="del" onclick="deleteSchool('${d.id}','${x.name||"school"}')">Delete</button></span></div>`}).join("")||"No schools yet";});}
+async function activate(id,plan,days){let d=await db.collection("settings").doc(id).get(),old=d.data().expiry||0;
+ let start=Math.max(Date.now(),old);if(plan=="Trial")start=Date.now();
+ await db.collection("settings").doc(id).update({plan:plan,expiry:start+days*86400000,blocked:false});
+ alert(plan+" activated for "+days+" days");}
 async function toggleBlock(id,blocked){await db.collection("settings").doc(id).update({blocked:!blocked});}
 async function deleteSchool(id,name){if(id==uid){alert("Cannot delete your own school");return;}
  if(!confirm("Delete "+name+" and ALL its students, teachers, marks?"))return;
@@ -155,7 +165,10 @@ function showClass(cls){currentClass=cls;
  classTeacherLine.innerHTML="<b>Class Teacher:</b> "+((schoolData.classTeachers||{})[cls]||"Not set");
  classList.innerHTML=list.length?list.map((x,i)=>`<div class="listRow"><span><b>${i+1}.</b> ${x.name}<br><small>${x.adm||""} ${x.stream||""} ${x.combo||""}</small></span><span><button class="enter" onclick="goMarks('${x.id}')">AOI</button><button class="del" onclick="delDoc('students','${x.id}','${x.name}')">Delete</button></span></div>`).join(""):"<p>No students in "+cls+" yet.</p>";}
 function loadSchool(){db.collection("settings").doc(uid).onSnapshot(d=>{if(d.exists){schoolData=d.data();
- if(schoolData.blocked&&myEmail!=OWNER){alert("Your school account is blocked. Contact KE School Pulse to pay/renew.");auth.signOut();return;}
+ if(myEmail!=OWNER&&schoolData.blocked){alert("Your school account is blocked. Contact KE School Pulse.");auth.signOut();return;}
+ if(myEmail!=OWNER&&schoolData.expiry&&schoolData.expiry<Date.now()){alert("Subscription expired. Pay Basic UGX 150,000 or Pro UGX 250,000 by Mobile Money to renew.");auth.signOut();return;}
+ let days=schoolData.expiry?Math.ceil((schoolData.expiry-Date.now())/86400000):0;
+ subLine.innerText=myEmail==OWNER?"👑 Owner account":`💎 ${schoolData.plan||"Trial"} plan • ${days} days left`;
  schName.value=schoolData.name||"";schMotto.value=schoolData.motto||"";schLocation.value=schoolData.location||"";schHead.value=schoolData.head||"";schPin.value=schoolData.pin||"";
  if(schoolData.name)schTop.innerText=schoolData.name;
  let ct=schoolData.classTeachers||{};ctS1.value=ct.S1||"";ctS2.value=ct.S2||"";ctS3.value=ct.S3||"";ctS4.value=ct.S4||"";ctS5.value=ct.S5||"";ctS6.value=ct.S6||"";showClass(currentClass);}});}
@@ -163,7 +176,9 @@ async function saveSchool(){let badge=schoolData.badge||"",file=schBadge.files[0
  if(file){badge=await new Promise(res=>{let img=new Image();img.onload=()=>{let c=document.createElement("canvas");c.width=300;c.height=300;c.getContext("2d").drawImage(img,0,0,300,300);res(c.toDataURL("image/png"));};img.src=URL.createObjectURL(file);});}
  schoolData={...schoolData,name:schName.value,motto:schMotto.value,location:schLocation.value,head:schHead.value,pin:schPin.value,email:myEmail,badge:badge,classTeachers:{S1:ctS1.value,S2:ctS2.value,S3:ctS3.value,S4:ctS4.value,S5:ctS5.value,S6:ctS6.value}};
  await db.collection("settings").doc(uid).set(schoolData);schMsg.innerText="✅ Saved";showClass(currentClass);}
-async function addStudent(){await db.collection("students").add({schoolId:uid,name:sName.value,adm:sAdm.value,cls:sClass.value,stream:sStream.value,combo:sCombo.value});currentClass=sClass.value;sName.value="";sAdm.value="";sStream.value="";sCombo.value="";}
+async function addStudent(){let limit=schoolData.plan=="Trial"?50:schoolData.plan=="Basic"?500:999999;
+ if(myEmail!=OWNER&&studentsData.length>=limit){alert("Student limit reached for "+schoolData.plan+" plan ("+limit+"). Upgrade to continue.");return;}
+ await db.collection("students").add({schoolId:uid,name:sName.value,adm:sAdm.value,cls:sClass.value,stream:sStream.value,combo:sCombo.value});currentClass=sClass.value;sName.value="";sAdm.value="";sStream.value="";sCombo.value="";}
 function loadStudents(){db.collection("students").where("schoolId","==",uid).onSnapshot(s=>{studentsData=s.docs.map(d=>({id:d.id,...d.data()}));totalStudents.innerText=studentsData.length;
  classCounts.innerHTML=["S1","S2","S3","S4","S5","S6"].map(c=>`<div class="stat2"><b>${studentsData.filter(x=>x.cls==c).length}</b>${c}</div>`).join("");
  let o=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");mStudent.innerHTML=o;rStudent.innerHTML=o;showClass(currentClass);});}
