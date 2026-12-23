@@ -29,6 +29,13 @@ button{background:linear-gradient(135deg,#0037a6,#0057ff);color:#fff;border:0;fo
 .bulkBar{display:flex;justify-content:space-between;align-items:center;background:#fff3cd;border-radius:14px;padding:10px 12px;margin:10px 0}
 .bulkBar label{font-weight:bold}.bulkBar input{width:24px;height:24px;margin:0 8px 0 0;vertical-align:middle}
 .bulkBar button{width:auto;background:#c62828;padding:10px 14px;margin:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+.chips button{width:auto;white-space:nowrap;background:#eef3ff;color:#123a9c;padding:10px 14px;margin:0;font-size:14px}
+.chips button.active{background:#123a9c;color:#fff}
+.bulkHead,.bulkRow{display:grid;grid-template-columns:1fr 52px 52px 52px 62px;gap:6px;align-items:center}
+.bulkHead{font-size:12px;font-weight:bold;color:#667;padding:8px 0;border-bottom:2px solid #dbe4f5}
+.bulkRow{padding:8px 0;border-bottom:1px solid #edf1f9}
+.bulkRow b{font-size:14px}.bulkRow input{padding:10px 4px;margin:0;text-align:center;font-size:15px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:grid;grid-template-columns:repeat(8,1fr);padding:10px 2px 14px;box-shadow:0 -6px 24px rgba(0,0,0,.12);z-index:9}
 nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}nav button.active{color:#0057ff}nav span{display:block;font-size:20px}
 .payFab{position:fixed;right:16px;bottom:96px;width:auto;z-index:20;background:linear-gradient(135deg,#ffc400,#ff8f00);color:#001e5c;padding:14px 18px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
@@ -182,7 +189,22 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 <button onclick="addTimetable()">Add Lesson</button>
 <label>View class:</label><select id="ttView" onchange="renderTimetable()"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select>
 <div id="ttList"></div></div></section>
-<section id="tab-marks" class="hide"><div class="card"><h3 id="markFormTitle">✏️ Feed AOIs + Exam</h3>
+<section id="tab-marks" class="hide">
+<div class="card"><h3>📋 Bulk Marksheet ⚡</h3>
+<label>Class:</label>
+<div class="clsBtns" id="bulkClsBtns">
+<button onclick="setBulkClass('S1')">S1</button><button onclick="setBulkClass('S2')">S2</button>
+<button onclick="setBulkClass('S3')">S3</button><button onclick="setBulkClass('S4')">S4</button>
+<button onclick="setBulkClass('S5')">S5</button><button onclick="setBulkClass('S6')">S6</button></div>
+<label>Subject:</label><div class="chips" id="bulkSubjectChips"></div>
+<label>Term:</label><select id="bulkTerm" onchange="renderBulk()"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
+<input id="bulkTeacher" placeholder="Teacher name">
+<p id="bulkTitle" style="font-weight:bold"></p>
+<div class="bulkHead"><span>Student</span><span>AOI1</span><span>AOI2</span><span>AOI3</span><span>Exam/80</span></div>
+<div id="bulkList"></div>
+<button onclick="saveBulkMarks()" style="background:#137333">💾 Save All Marks</button>
+<p id="bulkMsg"></p></div>
+<div class="card"><h3 id="markFormTitle">✏️ Single Student / Edit</h3>
 <label>Student:</label><select id="mStudent"></select><label>Subject:</label><select id="mSubject"></select>
 <label>Term:</label><select id="mTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
 <input id="mTeacher" placeholder="Teacher entering marks">
@@ -234,9 +256,10 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 const firebaseConfig={apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
 const OWNER="kyeyuneedwin93@gmail.com",PAY_NUM="0767668810";
-let studentsData=[],schoolData={},currentClass="S1",uid="",myEmail="",selectedPlan="Pro",selectedAmount=250000,ttData=[],attData=[],earningsData=[],marksData=[],editingStudentId="",editingMarkId="";
+let studentsData=[],schoolData={},currentClass="S1",uid="",myEmail="",selectedPlan="Pro",selectedAmount=250000,ttData=[],attData=[],earningsData=[],marksData=[],editingStudentId="",editingMarkId="",bulkClass="S1",bulkSubject="English Language";
 const subjects=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition","General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal","Break","Lunch","Games","Debate","Assembly"];
 mSubject.innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");ttSubject.innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");
+bulkSubjectChips.innerHTML=subjects.slice(0,24).map(s=>`<button onclick="setBulkSubject('${s}',this)">${s}</button>`).join("");
 attDate.value=new Date().toISOString().slice(0,10);
 function openPay(){payModal.classList.remove("hide")}function closePay(){payModal.classList.add("hide")}
 function updatePayFab(){let paid=["Basic","Pro"].includes(schoolData.plan)&&schoolData.expiry>Date.now();
@@ -248,7 +271,7 @@ function sendWhatsApp(){let text=`Hello Kyeyune Edwin, I have paid UGX ${selecte
 function tab(n,btn){if(n=="fees"&&myEmail!=OWNER)return;
  ["home","students","teachers","attendance","fees","timetable","marks","report"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("hide",x!=n));
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));if(btn)btn.classList.add("active");window.scrollTo(0,0);
- if(n=="attendance")renderAttendance();if(n=="timetable")renderTimetable();}
+ if(n=="attendance")renderAttendance();if(n=="timetable")renderTimetable();if(n=="marks")renderBulk();}
 function oGrade(x){if(x>=90)return["A*"];if(x>=80)return["A"];if(x>=70)return["B"];if(x>=60)return["C"];if(x>=50)return["D"];if(x>=40)return["E"];if(x>=30)return["F"];return["G"];}
 function aGrade(x,s){if(s.startsWith("Sub")||s=="General Paper")return x>=50?["Pass","",1]:["Fail","",0];if(x>=80)return["A","",6];if(x>=70)return["B","",5];if(x>=60)return["C","",4];if(x>=50)return["D","",3];if(x>=40)return["E","",2];if(x>=35)return["F","",1];if(x>=30)return["O","",0];return["F","",0];}
 function subjectComment(x){if(x>=90)return"Exceptional work, keep it up";if(x>=80)return"Outstanding, aim even higher";if(x>=75)return"Very good, you can do better";if(x>=65)return"Good, aim at higher scores";if(x>=60)return"Capable of better performance";if(x>=50)return"Fair, aim higher";if(x>=40)return"A little more reading needed";if(x>=30)return"Should pay more attention";return"Must work extra hard";}
@@ -323,156 +346,4 @@ async function deleteSchool(id,name){if(id==uid){alert("Cannot delete your own s
  if(!confirm("Delete "+name+" and ALL its data?"))return;
  for(let col of["students","teachers","marks","attendance","timetable"]){
   let s=await db.collection(col).where("schoolId","==",id).get();for(let d of s.docs)await d.ref.delete();}
- await db.collection("settings").doc(id).delete();alert(name+" deleted");}
-async function delDoc(col,id,name){if(schoolData.pin&&prompt("Enter Admin PIN to delete")!=schoolData.pin){alert("Wrong PIN");return;}
- if(confirm("Delete "+name+"?"))await db.collection(col).doc(id).delete();}
-function goMarks(id){tab("marks",document.querySelectorAll("nav button")[6]);mStudent.value=id;}
-function showClass(cls){currentClass=cls;
- document.querySelectorAll(".clsBtns button").forEach(b=>b.classList.toggle("active",b.innerText==cls));
- let list=studentsData.filter(x=>x.cls==cls).sort((a,b)=>a.name.localeCompare(b.name));
- classTitle.innerText=cls+" Class List ("+list.length+")";
- classTeacherLine.innerHTML="<b>Class Teacher:</b> "+((schoolData.classTeachers||{})[cls]||"Not set");
- classList.innerHTML=list.length?list.map((x,i)=>`<div class="listRow"><span><b>${i+1}.</b> ${x.name}<br><small>${x.adm||""} ${x.stream||""} ${x.combo||""}</small></span><span><button class="enter" onclick="goMarks('${x.id}')">AOI</button><button class="editBtn" onclick="editStudent('${x.id}')">Edit</button><button class="del" onclick="delDoc('students','${x.id}','${x.name}')">Delete</button></span></div>`).join(""):"<p>No students in "+cls+" yet.</p>";}
-function renderSavings(){let total=earningsData.reduce((a,x)=>a+Number(x.amount||0),0),target=Number(schoolData.savingsTarget||0);
- savingsTarget.value=target||"";
- let pct=target?Math.min(100,Math.round(total/target*100)):0;
- savingsBar.style.width=pct+"%";
- savingsLine.innerText=target?`UGX ${total.toLocaleString()} / ${target.toLocaleString()} (${pct}%) • Remaining UGX ${Math.max(0,target-total).toLocaleString()}`:"Set your savings target above";}
-async function saveTarget(){await db.collection("settings").doc(uid).update({savingsTarget:Number(savingsTarget.value)||0});
- earnMsg.innerText="🎯 Savings target saved";}
-function loadSchool(){db.collection("settings").doc(uid).onSnapshot(d=>{if(d.exists){schoolData=d.data();updatePayFab();renderSavings();
- if(myEmail!=OWNER&&schoolData.blocked){alert("Your school account is blocked. Contact KE School Pulse on 0767668810.");auth.signOut();return;}
- if(myEmail!=OWNER&&schoolData.expiry&&schoolData.expiry<Date.now()){updatePayFab();
-  alert("Subscription expired. Pay Basic UGX 150,000 or Pro UGX 250,000 to MTN 0767668810 Kyeyune Edwin to renew.");openPay();auth.signOut();return;}
- let days=schoolData.expiry?Math.ceil((schoolData.expiry-Date.now())/86400000):0;
- subLine.innerText=myEmail==OWNER?"👑 Owner account":`💎 ${schoolData.plan||"Trial"} plan • ${days} days left`;
- schName.value=schoolData.name||"";schMotto.value=schoolData.motto||"";schLocation.value=schoolData.location||"";
- schPhone.value=schoolData.phone||"";schEmail.value=schoolData.schoolEmail||"";schVision.value=schoolData.vision||"";
- schMission.value=schoolData.mission||"";schNextTerm.value=schoolData.nextTerm||"";
- schHead.value=schoolData.head||"";schPin.value=schoolData.pin||"";
- if(schoolData.name)schTop.innerText=schoolData.name;
- let ct=schoolData.classTeachers||{};ctS1.value=ct.S1||"";ctS2.value=ct.S2||"";ctS3.value=ct.S3||"";ctS4.value=ct.S4||"";ctS5.value=ct.S5||"";ctS6.value=ct.S6||"";showClass(currentClass);}});}
-async function saveSchool(){let badge=schoolData.badge||"",file=schBadge.files[0];
- if(file){badge=await new Promise(res=>{let img=new Image();img.onload=()=>{let c=document.createElement("canvas");c.width=300;c.height=300;c.getContext("2d").drawImage(img,0,0,300,300);res(c.toDataURL("image/png"));};img.src=URL.createObjectURL(file);});}
- schoolData={...schoolData,name:schName.value,motto:schMotto.value,location:schLocation.value,phone:schPhone.value,schoolEmail:schEmail.value,vision:schVision.value,mission:schMission.value,nextTerm:schNextTerm.value,head:schHead.value,pin:schPin.value,email:myEmail,badge:badge,classTeachers:{S1:ctS1.value,S2:ctS2.value,S3:ctS3.value,S4:ctS4.value,S5:ctS5.value,S6:ctS6.value}};
- await db.collection("settings").doc(uid).set(schoolData);schMsg.innerText="✅ Saved";showClass(currentClass);}
-function editStudent(id){let x=studentsData.find(s=>s.id==id);if(!x)return;editingStudentId=id;
- sName.value=x.name||"";sAdm.value=x.adm||"";sClass.value=x.cls;sStream.value=x.stream||"";sCombo.value=x.combo||"";
- studentFormTitle.innerText="✏️ Edit Student";studentBtn.innerText="Save Changes";cancelStudentEdit.classList.remove("hide");window.scrollTo(0,0);}
-function cancelEditStudent(){editingStudentId="";sName.value="";sAdm.value="";sStream.value="";sCombo.value="";
- studentFormTitle.innerText="➕ Add Student";studentBtn.innerText="Add Student";cancelStudentEdit.classList.add("hide");}
-async function addStudent(){let data={schoolId:uid,name:sName.value,adm:sAdm.value,cls:sClass.value,stream:sStream.value,combo:sCombo.value};
- if(editingStudentId){await db.collection("students").doc(editingStudentId).update(data);currentClass=sClass.value;cancelEditStudent();return;}
- let limit=schoolData.plan=="Trial"?50:schoolData.plan=="Basic"?500:999999;
- if(myEmail!=OWNER&&studentsData.length>=limit){alert("Student limit reached for "+schoolData.plan+" plan ("+limit+"). Tap Subscribe to upgrade.");openPay();return;}
- await db.collection("students").add(data);currentClass=sClass.value;sName.value="";sAdm.value="";sStream.value="";sCombo.value="";}
-function loadStudents(){db.collection("students").where("schoolId","==",uid).onSnapshot(s=>{studentsData=s.docs.map(d=>({id:d.id,...d.data()}));totalStudents.innerText=studentsData.length;
- classCounts.innerHTML=["S1","S2","S3","S4","S5","S6"].map(c=>`<div class="stat2"><b>${studentsData.filter(x=>x.cls==c).length}</b>${c}</div>`).join("");
- let o=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");mStudent.innerHTML=o;rStudent.innerHTML=o;showClass(currentClass);renderAttendance();});}
-async function addTeacher(){let c=[...document.querySelectorAll(".tCls:checked")].map(x=>x.value);if(!c.length){alert("Tick class");return;}
- await db.collection("teachers").add({schoolId:uid,name:tName.value,subject:tSubject.value,cls:c.join(", "),phone:tPhone.value});}
-function loadTeachers(){db.collection("teachers").where("schoolId","==",uid).onSnapshot(s=>{totalTeachers.innerText=s.size;
- teachers.innerHTML=s.docs.map(d=>{let x=d.data();return `<div class="listRow"><span>${x.name}<br><small>${x.subject} - ${x.cls}</small></span><button class="del" onclick="delDoc('teachers','${d.id}','${x.name}')">Delete</button></div>`}).join("");});}
-function renderAttendance(){let list=studentsData.filter(x=>x.cls==attClass.value).sort((a,b)=>a.name.localeCompare(b.name));
- attList.innerHTML=list.length?list.map(x=>`<label class="attRow"><span>${x.name}</span><input type="checkbox" class="attCheck" value="${x.id}" checked></label>`).join(""):"<p>No students in "+attClass.value+"</p>";}
-async function saveAttendance(){let checks=[...document.querySelectorAll(".attCheck")];if(!checks.length){alert("No students");return;}
- for(let c of checks){let st=studentsData.find(x=>x.id==c.value);
-  await db.collection("attendance").doc(uid+"_"+attDate.value+"_"+st.id).set({schoolId:uid,studentId:st.id,student:st.name,cls:st.cls,date:attDate.value,present:c.checked});}
- attMsg.innerText="✅ Attendance saved for "+attClass.value+" on "+attDate.value;}
-function loadAttendance(){db.collection("attendance").where("schoolId","==",uid).onSnapshot(s=>{attData=s.docs.map(d=>d.data());
- let today=new Date().toISOString().slice(0,10);
- presentToday.innerText=attData.filter(x=>x.date==today&&x.present).length;
- absentToday.innerText=attData.filter(x=>x.date==today&&!x.present).length;
- let groups={};attData.forEach(x=>{let k=x.date+" "+x.cls;groups[k]=groups[k]||{p:0,a:0};x.present?groups[k].p++:groups[k].a++;});
- attSummary.innerHTML=Object.keys(groups).sort().reverse().slice(0,20).map(k=>`<div class="listRow"><span>${k}</span><b>✅ ${groups[k].p} &nbsp; ❌ ${groups[k].a}</b></div>`).join("")||"No attendance yet";});}
-async function addEarning(){if(!earnSchool.value||!Number(earnAmount.value)){alert("Enter school and amount");return;}
- await db.collection("ownerPayments").add({school:earnSchool.value,email:"",plan:earnPlan.value,
-  amount:Number(earnAmount.value),created:Date.now()});
- earnMsg.innerText="✅ Payment recorded";earnSchool.value="";}
-function loadEarnings(){db.collection("ownerPayments").onSnapshot(s=>{
- earningsData=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
- let total=earningsData.reduce((a,x)=>a+Number(x.amount||0),0);
- let now=new Date(),month=earningsData.filter(x=>{let d=new Date(x.created);
-  return d.getMonth()==now.getMonth()&&d.getFullYear()==now.getFullYear();})
-  .reduce((a,x)=>a+Number(x.amount||0),0);
- totalEarned.innerText="UGX "+total.toLocaleString();
- paidSchools.innerText=earningsData.length;
- earnedThisMonth.innerText="UGX "+month.toLocaleString();
- renderSavings();
- earningsList.innerHTML=earningsData.map(x=>`<div class="listRow"><span><b>${x.school}</b><br><small>${x.plan} • ${new Date(x.created).toLocaleDateString("en-GB")}<br>${x.email||""}</small></span><span><b>UGX ${Number(x.amount).toLocaleString()}</b><br><button class="del" onclick="delDoc('ownerPayments','${x.id}','this payment')">Delete</button></span></div>`).join("")||"No payments yet. First school loading 🔥";});}
-async function addTimetable(){if(!ttTime.value){alert("Enter time");return;}
- await db.collection("timetable").add({schoolId:uid,cls:ttClass.value,day:ttDay.value,time:ttTime.value,subject:ttSubject.value,teacher:ttTeacher.value,created:Date.now()});
- ttView.value=ttClass.value;ttTime.value="";}
-function loadTimetable(){db.collection("timetable").where("schoolId","==",uid).onSnapshot(s=>{ttData=s.docs.map(d=>({id:d.id,...d.data()}));renderTimetable();});}
-function renderTimetable(){let days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
- let list=ttData.filter(x=>x.cls==ttView.value);
- ttList.innerHTML=days.map(day=>{let lessons=list.filter(x=>x.day==day);
-  return lessons.length?`<h3 style="margin-top:18px">${day}</h3>`+lessons.map(x=>`<div class="listRow"><span><b>${x.time}</b><br>${x.subject}<br><small>${x.teacher||""}</small></span><button class="del" onclick="delDoc('timetable','${x.id}','this lesson')">Delete</button></div>`).join(""):"";}).join("")||"<p>No timetable for "+ttView.value+" yet.</p>";}
-function editMark(id){let x=marksData.find(m=>m.id==id);if(!x)return;editingMarkId=id;
- mStudent.value=x.studentId;mSubject.value=x.subject;mTerm.value=x.term;mTeacher.value=x.teacher||"";
- aoi1.value=x.aoi1;aoi2.value=x.aoi2;aoi3.value=x.aoi3;mScore.value=x.exam;
- markFormTitle.innerText="✏️ Edit Mark";markBtn.innerText="Save Changes";cancelMarkEdit.classList.remove("hide");window.scrollTo(0,0);}
-function cancelEditMark(){editingMarkId="";aoi1.value="";aoi2.value="";aoi3.value="";mScore.value="";
- markFormTitle.innerText="✏️ Feed AOIs + Exam";markBtn.innerText="Save AOIs + Marks";cancelMarkEdit.classList.add("hide");}
-async function addMark(){let st=studentsData.find(x=>x.id==mStudent.value),exam=Number(mScore.value),a1=Number(aoi1.value),a2=Number(aoi2.value),a3=Number(aoi3.value);
- if([a1,a2,a3].some(x=>x<0||x>3)){alert("AOI must be 0 to 3");return;} if(exam<0||exam>80){alert("Exam must be 0 to 80");return;}
- let duplicate=marksData.find(x=>x.studentId==st.id&&x.subject==mSubject.value&&x.term==mTerm.value&&x.id!=editingMarkId);
- if(duplicate){alert("⚠️ "+st.name+" already has "+mSubject.value+" marks for "+mTerm.value+". Use Edit on the saved mark instead.");return;}
- let avg=(a1+a2+a3)/3,isA=["S5","S6"].includes(st.cls);
- let total=isA?Math.round(exam/80*100*10)/10:Math.round((avg/3*20+exam)*10)/10,g=isA?aGrade(total,mSubject.value):oGrade(total);
- let data={schoolId:uid,studentId:st.id,student:st.name,cls:st.cls,subject:mSubject.value,term:mTerm.value,teacher:mTeacher.value,aoi1:a1,aoi2:a2,aoi3:a3,exam:exam,score:total,grade:g[0],points:g[2]||0};
- if(editingMarkId){await db.collection("marks").doc(editingMarkId).update(data);gradeMsg.innerText="✅ Updated "+st.name+": "+total+"/100 "+g[0];cancelEditMark();}
- else{await db.collection("marks").add({...data,created:Date.now()});gradeMsg.innerText=`Saved ${st.name}: ${total}/100 ${g[0]}`;}}
-function toggleAllMarks(box){document.querySelectorAll(".markCheck").forEach(c=>c.checked=box.checked);}
-async function deleteSelectedMarks(){let selected=[...document.querySelectorAll(".markCheck:checked")];
- if(!selected.length){alert("Tick marks to delete first");return;}
- if(schoolData.pin&&prompt("Enter Admin PIN to delete")!=schoolData.pin){alert("Wrong PIN");return;}
- if(!confirm("Delete "+selected.length+" selected mark(s)?"))return;
- for(let c of selected)await db.collection("marks").doc(c.value).delete();
- selectAllMarks.checked=false;gradeMsg.innerText="🗑️ Deleted "+selected.length+" mark(s)";}
-function loadMarks(){db.collection("marks").where("schoolId","==",uid).onSnapshot(s=>{marksData=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
- marksList.innerHTML=marksData.map(x=>`<div class="markRow"><input type="checkbox" class="markCheck" value="${x.id}"><span>${x.student}<br><small>${x.subject} - ${x.term} - ${x.score} ${x.grade}</small></span><button class="editBtn" onclick="editMark('${x.id}')">Edit</button><button class="del" onclick="delDoc('marks','${x.id}','this mark')">Delete</button></div>`).join("")||"No marks yet";});}
-function fmtDate(d){if(!d)return"-";let x=new Date(d+"T00:00:00");return x.toLocaleDateString("en-GB");}
-function reportHTML(st,mine,position,classSize){let isA=["S5","S6"].includes(st.cls);
- let total=mine.reduce((a,x)=>a+x.score,0),avg=mine.length?total/mine.length:0;
- let aoiTotal=mine.reduce((a,x)=>a+(((x.aoi1||0)+(x.aoi2||0)+(x.aoi3||0))/3/3*20),0);
- let overall=avg>=90?"EXCEPTIONAL":avg>=75?"OUTSTANDING":avg>=65?"SATISFACTORY":avg>=50?"MODERATE":"ELEMENTARY";
- let ctComment=avg>=75?"Achieved competences very well, keep aiming higher.":avg>=50?"Achieved competences well, can still do better.":"Needs more effort and support to achieve competences.";
- let headComment=avg>=75?"Excellent performance. Maintain the discipline and hard work.":avg>=50?"The learner is proficient in most areas of competence but aim higher next time.":"The learner must work harder next term. Parents, please follow up closely.";
- let termName=rTerm.value.replace("Term 1","First Term").replace("Term 2","Second Term").replace("Term 3","Third Term");
- let ct=(schoolData.classTeachers||{})[st.cls]||"";
- return `<div class="reportBox"><div class="rTop">${schoolData.badge?`<img src="${schoolData.badge}">`:""}
- <div class="rName"><h2>${schoolData.name||"School Name"}</h2><p>"${schoolData.motto||""}"</p>
- <small>${schoolData.location||""} ${schoolData.phone?"• Tel: "+schoolData.phone:""}</small>
- <small>${schoolData.schoolEmail?"E-mail: "+schoolData.schoolEmail:""}</small></div>
- <div class="rLevel">${isA?"A-Level":"O-Level"}<br>Report Card<span>${rTerm.value}</span></div></div>
- <div class="rInfo"><div><b>Student's Name</b>: ${st.name.toUpperCase()}</div><div><b>Academic Term</b>: ${termName}, ${new Date().getFullYear()}</div>
- <div><b>Admission No.</b>: ${st.adm||"-"}</div><div><b>Position</b>: ${position} / ${classSize}</div>
- <div><b>Class</b>: ${st.cls.replace("S","S.")} ${st.combo||st.stream||""}</div><div><b>Class Teacher</b>: ${ct}</div></div>
- <table><tr><th>Subject</th><th>AOI<br>Out of 20</th><th>Exam<br>Out of 80</th><th>Total<br>(/100)</th><th>Grade</th><th>Teacher's Comment</th><th>Initials</th></tr>
- ${mine.map(x=>{let aoi20=((x.aoi1||0)+(x.aoi2||0)+(x.aoi3||0))/3/3*20;
-  return `<tr><td>${x.subject}</td><td>${aoi20.toFixed(1)}</td><td>${Number(x.exam||0).toFixed(1)}</td><td>${Number(x.score).toFixed(1)}</td><td>${x.grade}</td><td class="comment">${subjectComment(x.score)}</td><td>${initials(x.teacher)}</td></tr>`}).join("")}
- <tr class="totalRow"><td>Total</td><td>${aoiTotal.toFixed(1)}</td><td></td><td>${total.toFixed(1)}</td><td colspan="3">Subjects done: ${mine.length}</td></tr>
- <tr class="totalRow"><td>Average</td><td colspan="2">${avg.toFixed(1)}%</td><td colspan="2">Position: ${position} / ${classSize}</td><td colspan="2">Overall: <b>${overall}</b></td></tr></table>
- <div class="scale"><div class="scaleHead">Grade Scale</div><div class="scaleHead">A</div><div class="scaleHead">B</div><div class="scaleHead">C</div><div class="scaleHead">D</div><div class="scaleHead">E</div>
- <div>Subjects done: ${mine.length}</div><div>100-90</div><div>89-75</div><div>74-65</div><div>64-50</div><div>49-01</div></div>
- <p style="margin:8px 2px;font-size:15px">A-Exceptional, B-Outstanding, C-Satisfactory, D-Basic, E-Elementary</p>
- <div class="rComments">
- <div><b>Class Teacher's Comment</b><span>${ctComment}</span></div>
- <div><b>Headteacher's Comment</b><span>${headComment}</span></div></div>
- <div class="rDates"><div><b>Next term begins:</b> ${fmtDate(schoolData.nextTerm)}</div><div><b>Date Printed:</b> ${new Date().toLocaleDateString("en-GB")}</div></div>
- <div class="rSign"><div class="line">Class Teacher<br><b>${ct}</b></div><div class="line">Head Teacher<br><b>${schoolData.head||""}</b></div></div>
- <div class="rFoot"><b>Motto:</b> ${schoolData.motto||""}<br><b>Vision:</b> ${schoolData.vision||""}<br><b>Mission:</b> ${schoolData.mission||""}</div></div>`;}
-async function getMarks(){let snap=await db.collection("marks").where("schoolId","==",uid).get();
- return snap.docs.map(d=>d.data()).filter(x=>x.term==rTerm.value);}
-function positions(all,cls){let mates=studentsData.filter(x=>x.cls==cls);
- let ranked=mates.map(st=>{let m=all.filter(x=>x.studentId==st.id);
-  return{id:st.id,avg:m.length?m.reduce((a,x)=>a+x.score,0)/m.length:0};}).sort((a,b)=>b.avg-a.avg);
- return{ranked,size:mates.length};}
-async function makeReport(){let st=studentsData.find(x=>x.id==rStudent.value),all=await getMarks();
- let p=positions(all,st.cls),pos=p.ranked.findIndex(x=>x.id==st.id)+1;
- report.innerHTML=reportHTML(st,all.filter(x=>x.studentId==st.id),pos,p.size);}
-async function makeAllReports(){let all=await getMarks(),p=positions(all,rClass.value);
- let mates=studentsData.filter(x=>x.cls==rClass.value).sort((a,b)=>a.name.localeCompare(b.name));
- report.innerHTML=mates.map(st=>reportHTML(st,all.filter(x=>x.studentId==st.id),p.ranked.findIndex(x=>x.id==st.id)+1,p.size)).join("");}
-</script></body></html>
+ await db.collection("settings").doc(id).delete
