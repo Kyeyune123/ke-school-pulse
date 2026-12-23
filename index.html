@@ -393,7 +393,7 @@ async function addStudent(){let data={schoolId:uid,name:sName.value,adm:sAdm.val
  await db.collection("students").add(data);currentClass=sClass.value;sName.value="";sAdm.value="";sStream.value="";sCombo.value="";}
 function loadStudents(){db.collection("students").where("schoolId","==",uid).onSnapshot(s=>{studentsData=s.docs.map(d=>({id:d.id,...d.data()}));totalStudents.innerText=studentsData.length;
  classCounts.innerHTML=["S1","S2","S3","S4","S5","S6"].map(c=>`<div class="stat"><h2>${studentsData.filter(x=>x.cls==c).length}</h2><p>${c}</p></div>`).join("");
-  let o=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");mStudent.innerHTML=o;rStudent.innerHTML=o;showClass(currentClass);renderAttendance();renderBulk();}
+  let o=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");mStudent.innerHTML=o;rStudent.innerHTML=o;showClass(currentClass);renderAttendance();renderBulk();});}
    async function addTeacher(){let c=[...document.querySelectorAll(".tCls:checked")].map(x=>x.value);if(!c.length){alert("Tick class");return;}
  await db.collection("teachers").add({schoolId:uid,name:tName.value,subject:tSubject.value,cls:c.join(", "),phone:tPhone.value});}
 function loadTeachers(){db.collection("teachers").where("schoolId","==",uid).onSnapshot(s=>{totalTeachers.innerText=s.size;
