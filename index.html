@@ -62,14 +62,14 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 <div class="grid"><div class="stat"><b id="totalStudents">0</b>Students</div>
 <div class="stat"><b id="totalTeachers">0</b>Teachers</div></div><br>
 <div class="grid"><div class="stat2"><b id="presentToday">0</b>Present Today</div>
-<div class="stat2"><b id="feesCollected">0</b>Fees Collected UGX</div></div><br>
+<div class="stat2"><b id="absentToday">0</b>Absent Today</div></div><br>
 <div class="grid" id="classCounts"></div>
 <p id="subLine" style="font-weight:bold"></p></div>
 <div class="card hide" id="ownerCard"><h3>👑 Owner Panel</h3><p>All schools using KE School Pulse:</p><div id="ownerList"></div></div>
 <div class="card"><h3>🏫 School Setup</h3>
 <input id="schName" placeholder="School name"><input id="schMotto" placeholder="Motto">
 <input id="schLocation" placeholder="Location"><input id="schHead" placeholder="Head Teacher name">
-<input id="schPin" placeholder="Admin PIN for deleting (e.g. 1234)">
+<input id="schPin" placeholder="Admin PIN for Fees + deleting (e.g. 1234)">
 <p><b>Class Teachers:</b></p>
 <input id="ctS1" placeholder="S1 Class Teacher"><input id="ctS2" placeholder="S2 Class Teacher">
 <input id="ctS3" placeholder="S3 Class Teacher"><input id="ctS4" placeholder="S4 Class Teacher">
@@ -101,7 +101,7 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 <p>Tick = Present, untick = Absent</p><div id="attList"></div>
 <button onclick="saveAttendance()">Save Attendance</button><p id="attMsg"></p>
 <h3>Saved Attendance</h3><div id="attSummary"></div></div></section>
-<section id="tab-fees" class="hide"><div class="card"><h3>💰 Fees</h3>
+<section id="tab-fees" class="hide"><div class="card"><h3>💰 Fees 🔒</h3>
 <label>Student:</label><select id="feeStudent"></select>
 <select id="feeTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
 <input id="feeTotal" type="number" placeholder="Total school fees UGX e.g. 500000">
@@ -142,7 +142,7 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 <button onclick="tab('students',this)"><span>🎓</span>Students</button>
 <button onclick="tab('teachers',this)"><span>👩‍🏫</span>Teachers</button>
 <button onclick="tab('attendance',this)"><span>✅</span>Attend</button>
-<button onclick="tab('fees',this)"><span>💰</span>Fees</button>
+<button onclick="tab('fees',this)"><span>💰</span>Fees 🔒</button>
 <button onclick="tab('timetable',this)"><span>🗓️</span>Timetable</button>
 <button onclick="tab('marks',this)"><span>✏️</span>Marks</button>
 <button onclick="tab('report',this)"><span>🧾</span>Report</button></nav></div>
@@ -174,7 +174,8 @@ function pickPlan(plan,amount,btn){selectedPlan=plan;selectedAmount=amount;docum
 async function copyNum(){try{await navigator.clipboard.writeText(PAY_NUM);payMsg.innerText="✅ Number copied: "+PAY_NUM;}catch(e){payMsg.innerText=PAY_NUM;}}
 function sendWhatsApp(){let text=`Hello Kyeyune Edwin, I have paid UGX ${selectedAmount.toLocaleString()} for KE School Pulse ${selectedPlan} plan. School: ${schoolData.name||"My School"}. Email: ${myEmail||email.value||""}. Please activate my subscription.`;
  window.open("https://wa.me/256767668810?text="+encodeURIComponent(text),"_blank");}
-function tab(n,btn){["home","students","teachers","attendance","fees","timetable","marks","report"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("hide",x!=n));
+function tab(n,btn){if(n=="fees"&&schoolData.pin&&prompt("Enter Admin PIN to open Fees")!=schoolData.pin){alert("Wrong PIN");return;}
+ ["home","students","teachers","attendance","fees","timetable","marks","report"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("hide",x!=n));
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));if(btn)btn.classList.add("active");window.scrollTo(0,0);
  if(n=="attendance")renderAttendance();if(n=="timetable")renderTimetable();}
 function oGrade(x){if(x>=90)return["A*"];if(x>=80)return["A"];if(x>=70)return["B"];if(x>=60)return["C"];if(x>=50)return["D"];if(x>=40)return["E"];if(x>=30)return["F"];return["G"];}
@@ -247,7 +248,9 @@ async function saveAttendance(){let checks=[...document.querySelectorAll(".attCh
   await db.collection("attendance").doc(uid+"_"+attDate.value+"_"+st.id).set({schoolId:uid,studentId:st.id,student:st.name,cls:st.cls,date:attDate.value,present:c.checked});}
  attMsg.innerText="✅ Attendance saved for "+attClass.value+" on "+attDate.value;}
 function loadAttendance(){db.collection("attendance").where("schoolId","==",uid).onSnapshot(s=>{attData=s.docs.map(d=>d.data());
- let today=new Date().toISOString().slice(0,10);presentToday.innerText=attData.filter(x=>x.date==today&&x.present).length;
+ let today=new Date().toISOString().slice(0,10);
+ presentToday.innerText=attData.filter(x=>x.date==today&&x.present).length;
+ absentToday.innerText=attData.filter(x=>x.date==today&&!x.present).length;
  let groups={};attData.forEach(x=>{let k=x.date+" "+x.cls;groups[k]=groups[k]||{p:0,a:0};x.present?groups[k].p++:groups[k].a++;});
  attSummary.innerHTML=Object.keys(groups).sort().reverse().slice(0,20).map(k=>`<div class="listRow"><span>${k}</span><b>✅ ${groups[k].p} &nbsp; ❌ ${groups[k].a}</b></div>`).join("")||"No attendance yet";});}
 async function addFee(){let st=studentsData.find(x=>x.id==feeStudent.value);if(!st){alert("Add student first");return;}
@@ -255,7 +258,6 @@ async function addFee(){let st=studentsData.find(x=>x.id==feeStudent.value);if(!
  await db.collection("fees").add({schoolId:uid,studentId:st.id,student:st.name,cls:st.cls,term:feeTerm.value,total:total,paid:paid,method:feeMethod.value,created:Date.now()});
  feeMsg.innerText="✅ Payment recorded for "+st.name;feePaid.value="";}
 function loadFees(){db.collection("fees").where("schoolId","==",uid).onSnapshot(s=>{feesData=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.created||0)-(a.created||0));
- feesCollected.innerText=feesData.reduce((a,x)=>a+Number(x.paid||0),0).toLocaleString();
  feesList.innerHTML=feesData.map(x=>{let paidSoFar=feesData.filter(y=>y.studentId==x.studentId&&y.term==x.term).reduce((a,y)=>a+Number(y.paid||0),0);
   return `<div class="listRow"><span><b>${x.student}</b> (${x.cls})<br><small>${x.term} • ${x.method}<br>Paid now: UGX ${Number(x.paid).toLocaleString()}<br>Total paid: UGX ${paidSoFar.toLocaleString()} / ${Number(x.total).toLocaleString()}<br><b>Balance: UGX ${Math.max(0,x.total-paidSoFar).toLocaleString()}</b></small></span><button class="del" onclick="delDoc('fees','${x.id}','this payment')">Delete</button></div>`}).join("")||"No payments yet";});}
 async function addTimetable(){if(!ttTime.value){alert("Enter time");return;}
