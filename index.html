@@ -369,5 +369,108 @@ window.buildReport=function(st){
  </div>`;
 };
 </script>
+ <style>
+#reportArea{overflow:hidden!important;background:#e9eef6}
+.report{width:794px;min-height:1050px;margin:auto;background:#fff;color:#14264d;padding:34px 38px;font-family:Georgia,serif;zoom:.42}
+.report,.report *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+.report table{width:100%;border-collapse:collapse;font-family:Arial;font-size:13px}
+.report th{background:#0b2a5b!important;color:#fff!important;padding:10px 7px;border:1px solid #0b2a5b}
+.report td{padding:9px 7px;border:1px solid #b9c7dd;text-align:center;background:#fff}
+.report tr:nth-child(even) td{background:#f2f6fc}
+@media(min-width:700px){.report{zoom:.9}}
+@media print{@page{size:A4 portrait;margin:6mm}html,body{background:#fff!important;margin:0!important;padding:0!important}#reportArea{overflow:visible!important;background:#fff!important}.report{width:198mm!important;min-height:auto!important;margin:0!important;padding:7mm!important;box-shadow:none!important;zoom:.72!important;page-break-inside:avoid!important}}
+</style>
+<script>
+(function(){
+let dashDone=false,badgeDone=false;
+setInterval(()=>{
+ if(!dashDone&&document.getElementById("home")){
+  dashDone=true;
+  document.querySelector("#home .card").innerHTML=`
+  <div style="background:linear-gradient(135deg,#0b2a5b,#123f7d);padding:14px;border-radius:24px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+   <div class="stat">👥<b id="studentCount">0</b>Students</div>
+   <div class="stat">🎓<b id="teacherCount">0</b>Teachers</div>
+   <div class="stat">📅<b id="attendancePercent">0%</b>Attendance</div>
+   <div class="stat">🏫<b>6</b>Classes</div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+   <button class="secondary" onclick="showPage('students')">👥<br><b>Students</b><br>Open section ›</button>
+   <button class="secondary" onclick="showPage('teachers')">🎓<br><b>Teachers</b><br>Open section ›</button>
+   <button class="secondary" onclick="showPage('marks')">📋<br><b>Marks Entry</b><br>Open section ›</button>
+   <button class="secondary" onclick="showPage('reports')">📄<br><b>Report Cards</b><br>Open section ›</button>
+  </div>
+  <p class="smalltxt">Present: <b id="presentCount">0</b> • Absent: <b id="absentCount">0</b></p>`;
+ }
+ if(!badgeDone&&document.getElementById("schoolName")){
+  badgeDone=true;
+  let d=document.createElement("div");
+  d.innerHTML=`<img id="badgePreview" style="width:110px;height:110px;object-fit:contain;display:none;margin:auto">
+  <label>School badge</label><input type="file" accept="image/*" onchange="uploadBadge(this)">
+  <p id="badgeMsg" class="smalltxt"></p>`;
+  document.getElementById("schoolName").before(d);
+ }
+ let bp=document.getElementById("badgePreview");
+ if(bp&&window.school&&school.badgeData&&bp.src!==school.badgeData){bp.src=school.badgeData;bp.style.display="block"}
+ let sc=document.getElementById("studentCount");
+ if(sc&&window.students){
+  sc.innerText=students.length;
+  document.getElementById("teacherCount").innerText=teachers.length;
+  let today=new Date().toISOString().slice(0,10),a=attendance.filter(x=>x.date===today);
+  let p=a.filter(x=>["Present","Late"].includes(x.status)).length;
+  document.getElementById("presentCount").innerText=p;
+  document.getElementById("absentCount").innerText=a.filter(x=>x.status==="Absent").length;
+  document.getElementById("attendancePercent").innerText=a.length?Math.round(p/a.length*100)+"%":"0%";
+ }
+},800);
+
+window.uploadBadge=function(i){
+ let f=i.files[0];if(!f)return;
+ let img=new Image();
+ img.onload=async()=>{
+  let c=document.createElement("canvas");c.width=c.height=300;
+  c.getContext("2d").drawImage(img,0,0,300,300);
+  school.badgeData=c.toDataURL("image/png");
+  let bp=document.getElementById("badgePreview");bp.src=school.badgeData;bp.style.display="block";
+  try{await db.collection("settings").doc(uid).set({badgeData:school.badgeData},{merge:true});
+  document.getElementById("badgeMsg").innerText="Badge saved ✅";}
+  catch(e){document.getElementById("badgeMsg").innerText=e.message}
+ };
+ img.src=URL.createObjectURL(f);
+};
+
+window.buildReport=function(st){
+ const term=document.getElementById("reportTerm").value;
+ const sm=marks.filter(m=>m.studentId===st.id&&m.term===term);
+ const aoi=m=>{let a=Number(m.aoi20||0);if(!a)a=(Number(m.aoi1||0)+Number(m.aoi2||0)+Number(m.aoi3||0))/9*20;if(!a&&Number(m.score||0)>Number(m.exam||0))a=Number(m.score)-Number(m.exam||0);return a};
+ const tot=m=>(aoi(m)+Number(m.exam||0))||Number(m.score||0);
+ const grade=t=>t>=90?"A":t>=75?"B":t>=65?"C":t>=50?"D":"E";
+ const total=sm.reduce((a,m)=>a+tot(m),0),avg=sm.length?total/sm.length:0;
+ const rank=students.filter(s=>s.cls===st.cls).map(s=>{let z=marks.filter(m=>m.studentId===s.id&&m.term===term);return{id:s.id,avg:z.length?z.reduce((a,m)=>a+tot(m),0)/z.length:0}}).sort((a,b)=>b.avg-a.avg);
+ const pos=rank.findIndex(x=>x.id===st.id)+1,clsTotal=students.filter(s=>s.cls===st.cls).length;
+ const comment=t=>t>=90?"Exceptional work, keep it up":t>=75?"Outstanding, aim even higher":t>=65?"Good work, aim higher":t>=50?"Fair, aim higher":t>=40?"A little more reading needed":"Must work extra hard";
+ const initials=n=>(n||"").split(" ").map(x=>x[0]).join("").toUpperCase();
+ return `<div class="report">
+ <div style="display:grid;grid-template-columns:115px 1fr 135px;gap:16px;align-items:center;border-bottom:5px solid #f5b301;padding-bottom:16px">
+ ${school.badgeData?`<img src="${school.badgeData}" style="width:110px;height:110px;object-fit:contain">`:`<div style="width:100px;height:100px;border:3px solid #0b2a5b;border-radius:50%;display:grid;place-items:center;font-size:34px;font-weight:bold">KE</div>`}
+ <div style="text-align:center"><div style="font-size:31px;line-height:1.15;font-weight:bold;color:#0b2a5b;text-transform:uppercase">${esc(school.name||"School Name")}</div><div style="font-style:italic;margin:7px 0">"${esc(school.motto||"")}"</div><div style="font-family:Arial;font-size:13px">${esc(school.location||"")} • Tel: ${esc(school.phone||"")}<br>E-mail: ${esc(school.schoolEmail||"")}</div></div>
+ <div style="background:#0b2a5b;color:#fff;border-radius:16px;padding:16px 10px;text-align:center;font-family:Arial"><b style="font-size:18px">O-Level<br>Report Card</b><div style="background:#f5b301;color:#111;font-weight:bold;border-radius:25px;padding:7px;margin-top:12px">${term}</div></div></div>
+ <div style="display:grid;grid-template-columns:1.2fr .8fr;gap:30px;border:2px solid #0b2a5b;border-radius:14px;padding:18px 22px;margin:20px 0;font-family:Arial;font-size:15px;line-height:1.9">
+ <div><b>Student's Name:</b> ${esc(st.name)}<br><b>Admission No.:</b> ${esc(st.adm||"-")}<br><b>Class:</b> ${esc(st.cls)} ${esc(st.stream||"")}</div>
+ <div><b>Academic Term:</b> ${term}<br><b>Position:</b> ${pos} / ${clsTotal}<br><b>Subjects Done:</b> ${sm.length}</div></div>
+ <table><tr><th style="text-align:left">Subject</th><th>AOI<br>Out of 20</th><th>Exam<br>Out of 80</th><th>Total<br>(/100)</th><th>Grade</th><th style="text-align:left">Teacher's Comment</th><th>Initials</th></tr>
+ ${sm.map(m=>`<tr><td style="text-align:left;font-weight:bold">${esc(m.subject)}</td><td>${aoi(m).toFixed(1)}</td><td>${Number(m.exam||0).toFixed(1)}</td><td><b>${tot(m).toFixed(1)}</b></td><td><b>${grade(tot(m))}</b></td><td style="text-align:left">${comment(tot(m))}</td><td>${initials(m.teacher)}</td></tr>`).join("")}
+ <tr><td style="text-align:left;background:#dbe7fa"><b>Total</b></td><td style="background:#dbe7fa"><b>${sm.reduce((a,m)=>a+aoi(m),0).toFixed(1)}</b></td><td style="background:#dbe7fa"></td><td style="background:#dbe7fa"><b>${total.toFixed(1)}</b></td><td colspan="3" style="background:#dbe7fa"><b>Subjects done: ${sm.length}</b></td></tr>
+ <tr><td style="text-align:left;background:#fff3cf"><b>Average</b></td><td colspan="2" style="background:#fff3cf"><b>${avg.toFixed(1)}%</b></td><td colspan="2" style="background:#fff3cf"><b>Position: ${pos} / ${clsTotal}</b></td><td colspan="2" style="background:#fff3cf"><b>Overall: ${avg>=75?"EXCELLENT":avg>=50?"SATISFACTORY":"NEEDS IMPROVEMENT"}</b></td></tr></table>
+ <table style="margin-top:24px"><tr><th>Grade Scale</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr><tr><td>Subjects done: ${sm.length}</td><td>100-90</td><td>89-75</td><td>74-65</td><td>64-50</td><td>49-01</td></tr></table>
+ <p style="font-family:Arial;font-size:13px">A-Exceptional, B-Outstanding, C-Satisfactory, D-Basic, E-Elementary</p>
+ <div style="border:1.5px solid #0b2a5b;border-radius:10px;padding:15px 18px;margin-top:16px;font-family:Arial"><b>Class Teacher's Comment</b><span style="margin-left:35px;font-style:italic">${comment(avg)}.</span></div>
+ <div style="border:1.5px solid #0b2a5b;border-radius:10px;padding:15px 18px;margin-top:12px;font-family:Arial"><b>Headteacher's Comment</b><span style="margin-left:28px;font-style:italic">${avg>=50?"The learner is proficient in most areas of competence but aim higher next time.":"The learner needs more support and effort next term."}</span></div>
+ <div style="display:flex;justify-content:space-between;border:1.5px solid #0b2a5b;border-radius:10px;padding:14px 18px;margin-top:12px;font-family:Arial"><span><b>Next term begins:</b> ${esc(school.nextTerm||"")}</span><span><b>Date Printed:</b> ${new Date().toLocaleDateString("en-GB")}</span></div>
+ <div style="display:flex;justify-content:space-around;text-align:center;margin:55px 0 35px;font-family:Arial"><div style="width:230px;border-top:2px solid #0b2a5b;padding-top:9px">Class Teacher</div><div style="width:230px;border-top:2px solid #0b2a5b;padding-top:9px">Head Teacher<br><b>${esc(school.head||"")}</b></div></div>
+ <div style="background:linear-gradient(90deg,#0b2a5b,#154a94);color:#fff;border-radius:14px;padding:18px 22px;font-family:Arial;line-height:1.8"><b style="color:#f5b301">Motto:</b> ${esc(school.motto||"")}<br><b style="color:#f5b301">Vision:</b> ${esc(school.vision||"")}<br><b style="color:#f5b301">Mission:</b> ${esc(school.mission||"")}</div>
+ </div>`;
+};
+})();
+</script>
 </body>
 </html>
