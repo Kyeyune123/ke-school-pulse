@@ -479,5 +479,33 @@ window.buildReport=function(st){
  }
 });
 </script>
+ <script>
+window.saveBulkMarks=async function(){
+const cls=document.getElementById("marksClass").value,sub=document.getElementById("marksSubject").value,term=document.getElementById("marksTerm").value,t=selectedMarksTeacher();
+if(!t)return alert("Select the teacher entering these marks.");
+if(t.subject!==sub||!teacherClasses(t).includes(cls))return alert("This teacher is not assigned to teach "+sub+" in "+cls+".");
+const rows=[...document.querySelectorAll("#bulkMarks .exam")];
+try{
+const snap=await db.collection("marks").where("schoolId","==",uid).get(),existing=new Map();
+snap.docs.forEach(d=>{const m=d.data();existing.set([m.studentId,m.subject,m.term].join("|"),d.ref)});
+let batch=db.batch(),count=0,pending=0;
+for(const r of rows){
+const id=r.dataset.id;
+const a=document.querySelector(`#bulkMarks .a1[data-id="${id}"]`).value;
+const b=document.querySelector(`#bulkMarks .a2[data-id="${id}"]`).value;
+const c=document.querySelector(`#bulkMarks .a3[data-id="${id}"]`).value;
+const e=r.value;
+if([a,b,c,e].every(x=>x===""))continue;
+const st=students.find(x=>x.id===id);if(!st)continue;
+const calc=calculate(a||0,b||0,c||0,e||0,cls,sub),key=[id,sub,term].join("|"),ref=existing.get(key)||db.collection("marks").doc();
+batch.set(ref,{schoolId:uid,studentId:id,studentName:st.name,student:st.name,cls,subject:sub,term,teacher:t.name,teacherId:t.id,...calc,updatedAt:Date.now()},{merge:true});
+existing.set(key,ref);count++;pending++;
+if(pending===450){await batch.commit();batch=db.batch();pending=0}
+}
+if(pending)await batch.commit();
+document.getElementById("marksMsg").innerText=count+" mark records saved ✅";
+}catch(e){document.getElementById("marksMsg").innerText="Save failed: "+e.message}
+};
+</script>
 </body>
 </html>
