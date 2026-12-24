@@ -502,7 +502,7 @@ async function makeAllReports(){let all=await getMarks(),p=positions(all,rClass.
  function openPay(id){if(window.payStudent)payStudent.value=id;let m=document.getElementById("payModal");if(m)m.style.display="flex";else if(window.show)show("fees");}
  
  function closePay(){document.getElementById('payModal').style.display='none'}
-let marksData=[],editingMarkId=null,bulkClass='S1',bulkSubject='';
+editingMarkId=null,bulkClass='S1',bulkSubject='';
  function el(id){return document.getElementById(id)}
 function sName(s){return s.name||s.studentName||s.fullName||'Student'}
 function sClass(s){return s.cls||s.class||s.className||s.level||s.stream||''}
