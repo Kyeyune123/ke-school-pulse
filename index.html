@@ -190,10 +190,8 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 <label>Next term begins:</label><input id="schNextTerm" type="date">
 <input id="schHead" placeholder="Head Teacher name">
 <input id="schPin" placeholder="Admin PIN for deleting (e.g. 1234)">
-<p><b>Class Teachers:</b></p>
-<input id="ctS1" placeholder="S1 Class Teacher"><input id="ctS2" placeholder="S2 Class Teacher">
-<input id="ctS3" placeholder="S3 Class Teacher"><input id="ctS4" placeholder="S4 Class Teacher">
-<input id="ctS5" placeholder="S5 Class Teacher"><input id="ctS6" placeholder="S6 Class Teacher">
+<p><b>Class Teachers:</b></p><p style="font-size:12px;color:#64748b">Assign one registered teacher to each class.</p>
+<div id="classTeacherAssignments"></div>
 <label>School badge:</label><input id="schBadge" type="file" accept="image/*">
 <button onclick="saveSchool()">Save School</button><p id="schMsg"></p>
 <button onclick="logout()" style="background:#ffe8e8;color:#c62828">Logout</button></div></section>
@@ -418,7 +416,7 @@ function showClass(cls){currentClass=cls;
  document.querySelectorAll("#tab-students .clsBtns button").forEach(b=>b.classList.toggle("active",b.innerText==cls));
  let list=studentsData.filter(x=>x.cls==cls).sort((a,b)=>a.name.localeCompare(b.name));
  classTitle.innerText=cls+" Class List ("+list.length+")";
- classTeacherLine.innerHTML="<b>Class Teacher:</b> "+((schoolData.classTeachers||{})[cls]||"Not set");
+ classTeacherLine.innerHTML="<b>Class Teacher:</b> "+escapeHTML(classTeacherName(cls));
  classList.innerHTML=list.length?list.map((x,i)=>`<div class="listRow"><span><b>${i+1}.</b> ${x.name}<br><small>${x.adm||""} ${x.stream||""} ${x.combo||""}</small></span><span><button class="enter" onclick="goMarks('${x.id}')">AOI</button><button class="editBtn" onclick="editStudent('${x.id}')">Edit</button><button class="del" onclick="delDoc('students','${x.id}','${x.name}')">Delete</button></span></div>`).join(""):"<p>No students in "+cls+" yet.</p>";}
 function renderSavings(){let total=earningsData.reduce((a,x)=>a+Number(x.amount||0),0),target=Number(schoolData.savingsTarget||0);
  savingsTarget.value=target||"";
@@ -427,6 +425,18 @@ function renderSavings(){let total=earningsData.reduce((a,x)=>a+Number(x.amount|
  savingsLine.innerText=target?`UGX ${total.toLocaleString()} / ${target.toLocaleString()} (${pct}%) • Remaining UGX ${Math.max(0,target-total).toLocaleString()}`:"Set your savings target above";}
 async function saveTarget(){await db.collection("settings").doc(uid).update({savingsTarget:Number(savingsTarget.value)||0});
  earnMsg.innerText="🎯 Savings target saved";}
+function renderClassTeacherAssignments(){
+ const box=el('classTeacherAssignments');if(!box)return;
+ const assigned=(schoolData&&schoolData.classTeachers)||{};
+ box.innerHTML=['S1','S2','S3','S4','S5','S6'].map(cls=>{
+   const current=assigned[cls]||'';
+   const options=teachersData.filter(t=>(t.status||'Active')==='Active').map(t=>`<option value="${escapeHTML(t.id)}" ${current===t.id?'selected':''}>${escapeHTML(t.name||'Unnamed teacher')} — ${escapeHTML(t.subject||'No subject')}</option>`).join('');
+   return `<label style="display:block;margin:10px 0 3px;font-weight:800">${cls} Class Teacher</label><select id="classTeacher_${cls}"><option value="">Not assigned</option>${options}</select>`;
+ }).join('');
+ // Migrate legacy name-only assignments to matching teacher IDs when possible.
+ ['S1','S2','S3','S4','S5','S6'].forEach(cls=>{const raw=assigned[cls];if(raw&&!teachersData.some(t=>t.id===raw)){const match=teachersData.find(t=>(t.name||'').trim().toLowerCase()===String(raw).trim().toLowerCase());if(match)el('classTeacher_'+cls).value=match.id;}});
+}
+function classTeacherName(cls){const value=((schoolData||{}).classTeachers||{})[cls]||'';const t=teachersData.find(x=>x.id===value);if(t)return t.name||'Unnamed teacher';return value||'Not set';}
  function loadSchool(){db.collection("settings").doc(uid).onSnapshot(d=>{if(d.exists){schoolData=d.data();updatePayFab();renderSavings();
  if(myEmail!=OWNER&&schoolData.blocked){alert("Your school account is blocked. Contact KE School Pulse on 0767668810.");auth.signOut();return;}
  if(myEmail!=OWNER&&schoolData.expiry&&schoolData.expiry<Date.now()){updatePayFab();
@@ -438,11 +448,11 @@ async function saveTarget(){await db.collection("settings").doc(uid).update({sav
  schMission.value=schoolData.mission||"";schNextTerm.value=schoolData.nextTerm||"";
  schHead.value=schoolData.head||"";schPin.value=schoolData.pin||"";
  if(schoolData.name)schTop.innerText=schoolData.name;
- let ct=schoolData.classTeachers||{};ctS1.value=ct.S1||"";ctS2.value=ct.S2||"";ctS3.value=ct.S3||"";ctS4.value=ct.S4||"";ctS5.value=ct.S5||"";ctS6.value=ct.S6||"";showClass(currentClass);}});}
+ renderClassTeacherAssignments();showClass(currentClass);}});}
 async function saveSchool(){let badge=schoolData.badge||"",file=schBadge.files[0];
  if(file){badge=await new Promise(res=>{let img=new Image();img.onload=()=>{let c=document.createElement("canvas");c.width=300;c.height=300;c.getContext("2d").drawImage(img,0,0,300,300);res(c.toDataURL("image/png"));};img.src=URL.createObjectURL(file);});}
- schoolData={...schoolData,name:schName.value,motto:schMotto.value,location:schLocation.value,phone:schPhone.value,schoolEmail:schEmail.value,vision:schVision.value,mission:schMission.value,nextTerm:schNextTerm.value,head:schHead.value,pin:schPin.value,email:myEmail,badge:badge,classTeachers:{S1:ctS1.value,S2:ctS2.value,S3:ctS3.value,S4:ctS4.value,S5:ctS5.value,S6:ctS6.value}};
- await db.collection("settings").doc(uid).set(schoolData);schMsg.innerText="✅ Saved";showClass(currentClass);}
+ schoolData={...schoolData,name:schName.value,motto:schMotto.value,location:schLocation.value,phone:schPhone.value,schoolEmail:schEmail.value,vision:schVision.value,mission:schMission.value,nextTerm:schNextTerm.value,head:schHead.value,pin:schPin.value,email:myEmail,badge:badge,classTeachers:{S1:el('classTeacher_S1').value,S2:el('classTeacher_S2').value,S3:el('classTeacher_S3').value,S4:el('classTeacher_S4').value,S5:el('classTeacher_S5').value,S6:el('classTeacher_S6').value}};
+ await db.collection("settings").doc(uid).set(schoolData);schMsg.innerText="✅ School details and class teacher assignments saved";showClass(currentClass);}
 function editStudent(id){let x=studentsData.find(s=>s.id==id);if(!x)return;editingStudentId=id;
  sName.value=x.name||"";sAdm.value=x.adm||"";sClass.value=x.cls;sStream.value=x.stream||"";sCombo.value=x.combo||"";
  studentFormTitle.innerText="✏️ Edit Student";studentBtn.innerText="Save Changes";cancelStudentEdit.classList.remove("hide");window.scrollTo(0,0);}
@@ -462,7 +472,7 @@ async function addTeacher(){let c=[...document.querySelectorAll('.tCls:checked')
  if(editingTeacherId){await db.collection('teachers').doc(editingTeacherId).update(data);}else{await db.collection('teachers').add(data);}cancelTeacherEdit();}
 function cancelTeacherEdit(){editingTeacherId='';['tName','tSubject','tPhone'].forEach(id=>el(id).value='');document.querySelectorAll('.tCls').forEach(x=>x.checked=false);el('tStatus').value='Active';el('teacherFormTitle').innerText='👩‍🏫 Add Teacher';el('teacherSaveBtn').innerText='Add Teacher';el('teacherCancelBtn').classList.add('hide');}
 function editTeacher(id){let t=teachersData.find(x=>x.id===id);if(!t)return;editingTeacherId=id;el('tName').value=t.name||'';el('tSubject').value=t.subject||'';el('tPhone').value=t.phone||'';el('tStatus').value=t.status||'Active';document.querySelectorAll('.tCls').forEach(x=>x.checked=(t.cls||'').split(/[, ]+/).includes(x.value));el('teacherFormTitle').innerText='✏️ Edit teacher';el('teacherSaveBtn').innerText='Save changes';el('teacherCancelBtn').classList.remove('hide');window.scrollTo(0,0);}
-function loadTeachers(){db.collection('teachers').where('schoolId','==',uid).onSnapshot(s=>{teachersData=s.docs.map(d=>({id:d.id,...d.data()}));totalTeachers.innerText=teachersData.length;renderTeachers();});}
+function loadTeachers(){db.collection('teachers').where('schoolId','==',uid).onSnapshot(s=>{teachersData=s.docs.map(d=>({id:d.id,...d.data()}));totalTeachers.innerText=teachersData.length;renderTeachers();renderClassTeacherAssignments();showClass(currentClass);});}
 function renderTeachers(){let q=(el('teacherSearch')?.value||'').toLowerCase(),cl=el('teacherClassFilter')?.value||'',st=el('teacherStatusFilter')?.value||'';let arr=teachersData.filter(t=>(!q||[t.name,t.subject,t.phone].join(' ').toLowerCase().includes(q))&&(!cl||(t.cls||'').split(/[, ]+/).includes(cl))&&(!st||(t.status||'Active')===st));
  el('teacherStats').innerText=teachersData.filter(t=>(t.status||'Active')==='Active').length+' active • '+teachersData.length+' total';el('teachers').innerHTML=arr.length?arr.map(t=>`<div class="teacherCard"><div class="teacherAvatar">${initials(t.name)}</div><div class="teacherInfo"><b>${escapeHTML(t.name||'Unnamed teacher')}</b><small>${escapeHTML(t.subject||'Subject not set')} • ${escapeHTML(t.cls||'No class')}</small><small>${escapeHTML(t.phone||'No phone')} • ${escapeHTML(t.status||'Active')}</small></div><button class="editBtn" onclick="editTeacher('${t.id}')">Edit</button><button class="del" onclick="delDoc('teachers','${t.id}','${String(t.name||'teacher').replace(/'/g, '')}')">Delete</button></div>`).join(''):'<p>No teachers match this search.</p>';}
 function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -567,7 +577,7 @@ async function makeAllReports(){let all=await getMarks(),p=positions(all,rClass.
  function closePay(){document.getElementById('payModal').style.display='none'}
 editingMarkId=null,bulkClass='S1',bulkSubject='';
  function el(id){return document.getElementById(id)}
-function sName(s){return s.name||s.studentName||s.fullName||'Student'}
+function sName(s){let v=[s.name,s.studentName,s.fullName].find(x=>x&&String(x).trim()&&!['undefined','null'].includes(String(x).trim().toLowerCase()));return v||'Unnamed student'}
 function sClass(s){return s.cls||s.class||s.className||s.level||s.stream||''}
 function getsubjectsList(){let o=[...el('mSubject').options].map(x=>x.value||x.text).filter(Boolean);return o.length?o:['Mathematics','English','Biology','Chemistry','Physics']}
 function setBulkClass(c){bulkClass=c;renderBulk()}
@@ -648,7 +658,7 @@ function loadMarks(){
   if(!currentSchoolId)return;
   db.collection('marks').where('schoolId','==',currentSchoolId).onSnapshot(snap=>{
     marksData=snap.docs.map(d=>({id:d.id,...d.data()}));
-    el('marksList').innerHTML=marksData.length?marksData.map(m=>{let stu=studentsData.find(x=>x.id===m.studentId),name=m.studentName||m.student||m.name||stu?.name||'Unknown student',sub=m.subject||m.subjectName||'Subject not set',term=m.term||'Term not set';return `<div class="savedMarkRow"><input type="checkbox" class="markCheck" value="${m.id}"><span style="flex:1"><b>${escapeHTML(name)}</b><br><small>${escapeHTML(sub)} • ${escapeHTML(term)} • ${escapeHTML(m.cls||stu?.cls||'')}</small><br><small>AOI ${Number(m.aoi1||0)}, ${Number(m.aoi2||0)}, ${Number(m.aoi3||0)} • Exam ${Number(m.exam||0)}</small></span><button class="editBtn" onclick="editMark('${m.id}')">Edit</button><button class="del" onclick="deleteMark('${m.id}')">Delete</button></div>`}).join(''):'No marks saved';
+    el('marksList').innerHTML=marksData.length?marksData.map(m=>{let stu=studentsData.find(x=>x.id===m.studentId),rawName=[m.studentName,m.student,m.name,stu?.name].find(v=>v&&String(v).trim()&& !['undefined','null'].includes(String(v).trim().toLowerCase())),name=rawName||'Unknown student (check student link)',rawSub=[m.subject,m.subjectName].find(v=>v&&String(v).trim()&&!['undefined','null'].includes(String(v).trim().toLowerCase())),sub=rawSub||'Subject not set',term=m.term||'Term not set';return `<div class="savedMarkRow"><input type="checkbox" class="markCheck" value="${m.id}"><span style="flex:1"><b>${escapeHTML(name)}</b><br><small>${escapeHTML(sub)} • ${escapeHTML(term)} • ${escapeHTML(m.cls||stu?.cls||'')}</small><br><small>AOI ${Number(m.aoi1||0)}, ${Number(m.aoi2||0)}, ${Number(m.aoi3||0)} • Exam ${Number(m.exam||0)}</small></span><button class="editBtn" onclick="editMark('${m.id}')">Edit</button><button class="del" onclick="deleteMark('${m.id}')">Delete</button></div>`}).join(''):'No marks saved';
     renderBulk();
   },e=>alert('Could not load marks: '+e.message));
 }
