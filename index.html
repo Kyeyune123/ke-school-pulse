@@ -500,5 +500,56 @@ async function makeAllReports(){let all=await getMarks(),p=positions(all,rClass.
  let mates=studentsData.filter(x=>x.cls==rClass.value).sort((a,b)=>a.name.localeCompare(b.name));
  report.innerHTML=mates.map(st=>reportHTML(st,all.filter(x=>x.studentId==st.id),p.ranked.findIndex(x=>x.id==st.id)+1,p.size)).join("");}
  function openPay(id){if(window.payStudent)payStudent.value=id;let m=document.getElementById("payModal");if(m)m.style.display="flex";else if(window.show)show("fees");}
- async function saveBulkMarks(){try{bulkMsg.textContent="Saving...";let rows=[...document.querySelectorAll(".bExam")],saved=0;for(let r of rows){let id=r.dataset.id,g=c=>document.querySelector(`.${c}[data-id="${id}"]`),a1=g("bA1").value,a2=g("bA2").value,a3=g("bA3").value,ex=r.value;if(a1==""&&a2==""&&a3==""&&ex=="")continue;let old=marksData.find(x=>x.studentId==id&&x.subject==bulkSubject&&x.term==bulkTerm.value);await db.collection("marks").doc(old?old.id:id+"_"+bulkSubject+"_"+bulkTerm.value).set({schoolId:uid,studentId:id,subject:bulkSubject,term:bulkTerm.value,cls:bulkClass,aoi1:Number(a1||0),aoi2:Number(a2||0),aoi3:Number(a3||0),exam:Number(ex||0),score:Number(ex||0)},{merge:true});saved++;}bulkMsg.textContent="Saved "+saved+" ✅";}catch(e){bulkMsg.textContent="Error: "+e.message;alert(e.message);}}
+ m.style.display='flex'}
+ function closePay(){document.getElementById('payModal').style.display='none'}
+let marksData=[],editingMarkId=null,bulkClass='S1',bulkSubject='';
+ function el(id){return document.getElementById(id)}
+function sName(s){return s.name||s.studentName||s.fullName||'Student'}
+function sClass(s){return s.cls||s.class||s.className||s.level||s.stream||''}
+function subjects(){let o=[...el('mSubject').options].map(x=>x.value||x.text).filter(Boolean);return o.length?o:['Mathematics','English','Biology','Chemistry','Physics']}
+function setBulkClass(c){bulkClass=c;renderBulk()}
+function renderBulk(){
+  let subs=subjects(); if(!bulkSubject||!subs.includes(bulkSubject))bulkSubject=subs[0];
+  el('bulkSubjectChips').innerHTML=subs.map(s=>`<button type="button" onclick="bulkSubject='${s.replace(/'/g,"\\'")}';renderBulk()" style="padding:6px 10px;margin:2px;border-radius:16px;${s===bulkSubject?'background:#137333;color:#fff':''}">${s}</button>`).join('');
+  let box=el('bulkList')||el('bulkMarks')||el('bulkStudents');
+  if(!box){box=document.createElement('div');box.id='bulkList';el('bulkSubjectChips').after(box)}
+  let list=studentsData.filter(s=>!sClass(s)||sClass(s)===bulkClass);
+  box.innerHTML=list.length?list.map(s=>`<div style="display:grid;grid-template-columns:1fr 55px 55px 55px 65px;gap:4px;margin:4px 0"><span>${sName(s)}</span><input class="bAoi1" data-id="${s.id}" data-name="${sName(s)}" type="number" min="0" max="3" placeholder="AOI1"><input class="bAoi2" type="number" min="0" max="3" placeholder="AOI2"><input class="bAoi3" type="number" min="0" max="3" placeholder="AOI3"><input class="bExam" type="number" min="0" max="100" placeholder="Exam"></div>`).join(''):'No students in '+bulkClass;
+}
+ async function saveBulkMarks(){
+  let term=(el('bulkTerm')||el('mTerm')).value,teacher=(el('bulkTeacher')||el('mTeacher')).value;
+  let rows=[...document.querySelectorAll('.bAoi1')],saved=0;
+  for(let i=0;i<rows.length;i++){
+    let a1=rows[i].value,a2=document.querySelectorAll('.bAoi2')[i].value,a3=document.querySelectorAll('.bAoi3')[i].value,ex=document.querySelectorAll('.bExam')[i].value;
+    if(a1===''&&a2===''&&a3===''&&ex==='')continue;
+    await db.collection('marks').add({schoolId:currentSchoolId,studentId:rows[i].dataset.id,studentName:rows[i].dataset.name,cls:bulkClass,subject:bulkSubject,term,teacher,aoi1:+a1||0,aoi2:+a2||0,aoi3:+a3||0,exam:+ex||0,createdAt:Date.now()});
+    saved++;
+  }
+  alert(saved?saved+' marks saved ✅':'Enter marks first');
+}
+async function addMark(){
+  let sel=el('mStudent'); if(!sel.value)return alert('Select student');
+  let data={schoolId:currentSchoolId,studentId:sel.value,studentName:sel.options[sel.selectedIndex].text,subject:el('mSubject').value,term:el('mTerm').value,teacher:el('mTeacher').value,aoi1:+el('aoi1').value||0,aoi2:+el('aoi2').value||0,aoi3:+el('aoi3').value||0,exam:+el('mScore').value||0,createdAt:Date.now()};
+  if(editingMarkId){await db.collection('marks').doc(editingMarkId).update(data);alert('Mark updated ✅')}
+  else{await db.collection('marks').add(data);alert('Mark saved ✅')}
+  cancelEditMark();
+}
+ function cancelEditMark(){editingMarkId=null;['aoi1','aoi2','aoi3','mScore'].forEach(id=>el(id).value='');el('markBtn').textContent='💾 Save Mark';el('cancelMarkEdit').style.display='none'}
+function editMark(id){let m=marksData.find(x=>x.id===id);if(!m)return;editingMarkId=id;el('mStudent').value=m.studentId;el('mSubject').value=m.subject;el('mTerm').value=m.term;el('mTeacher').value=m.teacher||'';el('aoi1').value=m.aoi1;el('aoi2').value=m.aoi2;el('aoi3').value=m.aoi3;el('mScore').value=m.exam;el('markBtn').textContent='💾 Update Mark';el('cancelMarkEdit').style.display='';window.scrollTo(0,0)}
+async function deleteMark(id){if(confirm('Delete this mark?'))await db.collection('marks').doc(id).delete()}
+function toggleAllMarks(cb){document.querySelectorAll('.markCheck').forEach(c=>c.checked=cb.checked)}
+async function deleteSelectedMarks(){
+  let ids=[...document.querySelectorAll('.markCheck:checked')].map(c=>c.value);
+  if(!ids.length)return alert('Select marks first');
+  if(!confirm('Delete '+ids.length+' marks?'))return;
+  for(let id of ids)await db.collection('marks').doc(id).delete();
+  alert('Deleted ✅');
+}
+function loadMarks(){
+  if(!currentSchoolId)return;
+  db.collection('marks').where('schoolId','==',currentSchoolId).onSnapshot(snap=>{
+    marksData=snap.docs.map(d=>({id:d.id,...d.data()}));
+    el('marksList').innerHTML=marksData.length?marksData.map(m=>`<div style="display:flex;gap:6px;align-items:center;border-bottom:1px solid #ddd;padding:6px"><input type="checkbox" class="markCheck" value="${m.id}"><span style="flex:1">${m.studentName} - ${m.subject} ${m.term}<br>AOI ${m.aoi1},${m.aoi2},${m.aoi3} Exam ${m.exam}</span><button onclick="editMark('${m.id}')">Edit</button><button onclick="deleteMark('${m.id}')">Delete</button></div>`).join(''):'No marks saved';
+  },e=>alert(e.message));
+}
 </script></body></html>
