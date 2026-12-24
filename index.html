@@ -4,25 +4,25 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KE SchoolPulse</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#10234d;font-family:Arial,system-ui;padding-bottom:78px}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#eef4ff 0%,#f7f9ff 48%,#f1f5fb 100%);color:#10234d;font-family:Arial,system-ui;padding-bottom:82px}
 header{background:linear-gradient(135deg,#102b62,#075cff);color:white;padding:22px 16px;border-radius:0 0 24px 24px}
 header h1{margin:0;font-size:25px}header p{margin:6px 0 0;color:#dce7ff}
-.card{background:#fff;margin:13px;padding:16px;border-radius:18px;box-shadow:0 5px 18px #0b2c6412}
+.card{background:#fff;margin:13px;padding:17px;border-radius:20px;box-shadow:0 8px 24px #173b7014;border:1px solid #e7edfa}
 h2,h3{margin:0 0 12px}input,select,button{width:100%;padding:11px;margin:5px 0;border:1px solid #d8e1f0;border-radius:11px;font-size:14px}
-button{background:#0755dc;color:white;border:0;font-weight:bold;cursor:pointer}button:disabled{opacity:.5}
+button{background:linear-gradient(135deg,#0755dc,#087fbd);color:white;border:0;font-weight:bold;cursor:pointer;box-shadow:0 3px 9px #0755dc20}button:disabled{opacity:.5}
 button.secondary{background:#edf3ff;color:#17449a}button.danger{background:#ffeded;color:#b42318}button.success{background:#e6f8ef;color:#087443}
 button.small{width:auto;padding:7px 9px;font-size:11px;margin:2px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;overflow-x:auto;box-shadow:0 -3px 15px #0002;z-index:5}
 nav button{min-width:76px;background:white;color:#52627d;border-radius:0;font-size:11px;padding:9px 4px;margin:0}
-nav button.active{color:#0755dc;background:#edf3ff}
+nav button.active{color:#0755dc;background:#e8f1ff;border-top:3px solid #075cff}
 .hide{display:none!important}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#edf3ff;padding:14px;border-radius:14px;text-align:center}.stat b{display:block;font-size:24px;color:#0648b7}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:linear-gradient(145deg,#e8f1ff,#f4f7ff);padding:16px 10px;border-radius:16px;text-align:center;border:1px solid #dce8ff}.stat b{display:block;font-size:26px;color:#0755dc;margin-bottom:4px}
 .item{padding:11px 0;border-bottom:1px solid #e8edf5;display:flex;align-items:center;justify-content:space-between;gap:8px}.item span{min-width:0;overflow-wrap:anywhere}
 .smalltxt{font-size:12px;color:#64748b}.classgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.classgrid button{background:#edf3ff;color:#17449a}.classgrid button.active{background:#17449a;color:white}
 table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #dce4f0;padding:7px;text-align:center}th{background:#eaf1ff}.tablewrap{overflow-x:auto}
 .markrow{display:grid;grid-template-columns:minmax(100px,1fr) repeat(4,55px);gap:4px;align-items:center;padding:5px 0;border-bottom:1px solid #edf1f7;font-size:12px}.markrow input{padding:8px 2px;text-align:center;margin:0;min-width:0}
 .pill{display:inline-block;border-radius:30px;padding:4px 8px;font-size:11px;background:#edf3ff;color:#17449a}.good{background:#e6f8ef;color:#087443}.warn{background:#fff4d6;color:#8a5b00}.bad{background:#ffeded;color:#b42318}
-.notice{padding:11px;background:#fff7db;border-radius:10px;font-size:13px}.hero{background:linear-gradient(135deg,#173b70,#087f8c);color:white;padding:16px;border-radius:16px}
+.notice{padding:11px;background:#fff7db;border-radius:10px;font-size:13px}.hero{background:linear-gradient(125deg,#102b62 0%,#075cff 55%,#08a6a6 100%);color:white;padding:20px;border-radius:18px;box-shadow:0 8px 20px #0755dc30}
 @media(min-width:700px){body{max-width:1100px;margin:auto}.grid{grid-template-columns:repeat(4,1fr)}}
 @media print{nav,header,.noprint,.card:not(#reportArea){display:none!important}body{background:white;padding:0}.card#reportArea{box-shadow:none;margin:0}.report{page-break-after:always}}
 </style>
@@ -49,7 +49,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid 
 <section id="owner" class="page hide"><div class="card"><div class="hero"><h2>KE SchoolPulse Owner Panel</h2><p>Platform administration • authorised owner only</p></div><div class="grid" style="margin-top:12px"><div class="stat"><b id="ownerSchools">0</b>Registered schools</div><div class="stat"><b id="ownerActive">0</b>Active</div><div class="stat"><b id="ownerTrials">0</b>Free trials</div><div class="stat"><b id="ownerRevenue">UGX 0</b>Recorded payments</div></div></div><div class="card"><h3>Subscription settings</h3><label>Standard subscription fee (UGX)</label><input id="defaultFee" type="number" min="0" placeholder="Enter fee"><button onclick="saveDefaultFee()">Save subscription fee</button><p id="ownerMsg" class="smalltxt"></p></div><div class="card"><h3>Registered schools</h3><p class="smalltxt">Review school accounts and manage access. Deleting here archives and blocks the school; it does not erase historical records.</p><input id="ownerSearch" placeholder="Search school name or email" oninput="renderOwnerSchools()"><div id="ownerSchoolList"></div></div></section>
 </main>
 <nav id="navigation" class="hide">
-<button class="active" onclick="showPage('home',this)">🏠<br>Home</button><button onclick="showPage('students',this)">🎓<br>Students</button><button onclick="showPage('teachers',this)">👩‍🏫<br>Teachers</button><button onclick="showPage('attendance',this)">✓<br>Attend</button><button onclick="showPage('marks',this)">✏️<br>Marks</button><button onclick="showPage('reports',this)">🧾<br>Reports</button><button onclick="showPage('timetable',this)">🗓️<br>Timetable</button><button id="ownerNav" class="hide" onclick="showPage('owner',this)">⚙️<br>Owner</button>
+<button class="active" onclick="showPage('home',this)">🏠<br>Home</button><button onclick="showPage('students',this)">🎓<br>Students</button><button onclick="showPage('teachers',this)">👩‍🏫<br>Teachers</button><button onclick="showPage('attendance',this)">✓<br>Attend</button><button onclick="showPage('marks',this)">✏️<br>Marks</button><button onclick="showPage('reports',this)">📊<br>Reports</button><button onclick="showPage('timetable',this)">🗓️<br>Timetable</button><button id="ownerNav" onclick="openOwnerPanel(this)">⚙️<br>Owner</button>
 </nav>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -67,12 +67,20 @@ $("studentClassButtons").innerHTML=CLASSES.map(c=>`<button type="button" data-cl
 $("attendanceDate").value=new Date().toISOString().slice(0,10);
 ["marksClass","marksSubject","marksTerm","marksTeacher"].forEach(id=>$(id).addEventListener("change",renderBulkMarks));
 $("savedMarksClass").addEventListener("change",renderSavedMarks);$("reportClass").addEventListener("change",fillReportStudents);$("attendanceClass").addEventListener("change",renderAttendance);$("attendanceDate").addEventListener("change",renderAttendance);
+function openOwnerPanel(btn){
+ if(userEmail!==OWNER_EMAIL){
+  alert("Owner Panel access is reserved for "+OWNER_EMAIL+". You are signed in as "+(userEmail||"an unknown account")+".");
+  return;
+ }
+ showPage("owner",btn);
+ startOwnerListener();
+}
 function showPage(n,b){document.querySelectorAll(".page").forEach(p=>p.classList.add("hide"));$(n).classList.remove("hide");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));if(b)b.classList.add("active");if(n==="attendance")renderAttendance();if(n==="marks"){renderBulkMarks();renderSavedMarks()}if(n==="reports")fillReportStudents();if(n==="timetable")renderTimetable();if(n==="owner")renderOwnerSchools();window.scrollTo(0,0)}
 async function login(){try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value)}catch(e){$("loginMsg").innerText=e.message}}
 async function signup(){try{const c=await auth.createUserWithEmailAndPassword($("email").value.trim(),$("password").value);const now=Date.now();await db.collection("settings").doc(c.user.uid).set({name:"New School",email:c.user.email,plan:"Trial",trialStartedAt:now,trialEndsAt:now+14*86400000,expiry:now+14*86400000,status:"active",subscriptionStatus:"trial",created:now,createdAt:now,fee:0,paymentStatus:"unpaid"}); }catch(e){$("loginMsg").innerText=e.message}}
 async function resetPassword(){if(!$("email").value.trim())return $("loginMsg").innerText="Enter your email first.";try{await auth.sendPasswordResetEmail($("email").value.trim());$("loginMsg").innerText="Password reset email sent."}catch(e){$("loginMsg").innerText=e.message}}
 function logout(){auth.signOut()}
-auth.onAuthStateChanged(async u=>{const logged=!!u;$("loginPanel").classList.toggle("hide",logged);$("app").classList.toggle("hide",!logged);$("navigation").classList.toggle("hide",!logged);if(!u){if(ownerUnsub)ownerUnsub();return}uid=u.uid;userEmail=(u.email||"").toLowerCase();$("ownerNav").classList.toggle("hide",userEmail!==OWNER_EMAIL);startListeners()});
+auth.onAuthStateChanged(async u=>{const logged=!!u;$("loginPanel").classList.toggle("hide",logged);$("app").classList.toggle("hide",!logged);$("navigation").classList.toggle("hide",!logged);if(!u){if(ownerUnsub)ownerUnsub();return}uid=u.uid;userEmail=(u.email||"").trim().toLowerCase();startListeners();if(userEmail===OWNER_EMAIL)startOwnerListener()});
 function startListeners(){
  db.collection("settings").doc(uid).onSnapshot(d=>{school=d.exists?d.data():{};if(!school.status)school.status="active";const fields={schoolName:"name",motto:"motto",location:"location",phone:"phone",schoolEmail:"schoolEmail",headTeacher:"head",nextTerm:"nextTerm",vision:"vision",mission:"mission"};Object.keys(fields).forEach(k=>$(k).value=school[fields[k]]||"");$("schoolHeading").innerText=school.name||"School management • O-Level & A-Level";$("welcomeSchool").innerText=school.name||"School dashboard";updateTrialInfo();if(userEmail===OWNER_EMAIL)startOwnerListener()});
  ["students","teachers","marks","attendance","timetable"].forEach(col=>listenCollection(col,v=>{({students:()=>{students=v;renderStudents();renderDashboard();renderAttendance();renderBulkMarks();fillReportStudents()},teachers:()=>{teachers=v;renderTeachers();fillTeacherSelects();renderBulkMarks()},marks:()=>{marks=v;renderSavedMarks();renderBulkMarks()},attendance:()=>{attendance=v;renderAttendance();renderDashboard();renderAttendanceHistory()},timetable:()=>{lessons=v;renderTimetable()}}[col])()}));
