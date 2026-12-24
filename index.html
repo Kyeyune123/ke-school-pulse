@@ -500,7 +500,7 @@ async function makeAllReports(){let all=await getMarks(),p=positions(all,rClass.
  let mates=studentsData.filter(x=>x.cls==rClass.value).sort((a,b)=>a.name.localeCompare(b.name));
  report.innerHTML=mates.map(st=>reportHTML(st,all.filter(x=>x.studentId==st.id),p.ranked.findIndex(x=>x.id==st.id)+1,p.size)).join("");}
  function openPay(id){if(window.payStudent)payStudent.value=id;let m=document.getElementById("payModal");if(m)m.style.display="flex";else if(window.show)show("fees");}
- m.style.display='flex'}
+ 
  function closePay(){document.getElementById('payModal').style.display='none'}
 let marksData=[],editingMarkId=null,bulkClass='S1',bulkSubject='';
  function el(id){return document.getElementById(id)}
