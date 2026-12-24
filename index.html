@@ -257,7 +257,7 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 const firebaseConfig={apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
 const OWNER="kyeyuneedwin93@gmail.com",PAY_NUM="0767668810";
-let studentsData=[],schoolData={},currentClass="S1",uid="",myEmail="",selectedPlan="Pro",selectedAmount=250000,ttData=[],attData=[],earningsData=[],marksData=[],editingStudentId="",editingMarkId="",bulkClass="S1",bulkSubject="English Language";
+let studentsData=[],schoolData={},currentClass="S1",uid="",currentSchoolId="",myEmail="",selectedPlan="Pro",selectedAmount=250000,ttData=[],attData=[],earningsData=[],marksData=[],editingStudentId="",editingMarkId="",bulkClass="S1",bulkSubject="English Language";
 const subjects=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition","General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal","Break","Lunch","Games","Debate","Assembly"];
 mSubject.innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");ttSubject.innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");
 bulkSubjectChips.innerHTML=subjects.slice(0,24).map(s=>`<button onclick="setBulkSubject('${s}',this)">${s}</button>`).join("");
@@ -317,7 +317,7 @@ function signup(){auth.createUserWithEmailAndPassword(email.value,password.value
  await db.collection("settings").doc(r.user.uid).set({name:"New School",email:email.value,blocked:false,plan:"Trial",expiry:Date.now()+14*86400000,created:Date.now()});}).catch(e=>msg.innerText=e.message)}
 function logout(){auth.signOut()}
 auth.onAuthStateChanged(async u=>{loginBox.classList.toggle("hide",!!u);app.classList.toggle("hide",!u);
- if(u){uid=u.uid;myEmail=(u.email||"").toLowerCase();updatePayFab();
+ if(u){uid=u.uid;currentSchoolId=u.uid;myEmail=(u.email||"").toLowerCase();updatePayFab();
   ownerCard.classList.toggle("hide",myEmail!=OWNER);
   feesNav.classList.toggle("hide",myEmail!=OWNER);
   exportEarningsBtn.classList.toggle("hide",myEmail!=OWNER);
@@ -517,15 +517,51 @@ function renderBulk(){
   box.innerHTML=list.length?list.map(s=>{let ex=marksData.find(m=>m.studentId==s.id&&m.subject==bulkSubject&&m.term===(el('bulkTerm')||el('mTerm')).value);return `<div style="display:grid;grid-template-columns:1fr 55px 55px 55px 65px;gap:4px;margin:4px 0"><span>${sName(s)}</span><input class="bAoi1" data-id="${s.id}" data-name="${sName(s)}" type="number" step="0.1" value="${ex?ex.aoi1:''}" placeholder="AOI1"><input class="bAoi2" type="number" step="0.1" value="${ex?ex.aoi2:''}" placeholder="AOI2"><input class="bAoi3" type="number" step="0.1" value="${ex?ex.aoi3:''}" placeholder="AOI3"><input class="bExam" type="number" value="${ex?ex.exam:''}" placeholder="Exam"></div>`}).join(''):'No students in '+bulkClass;
 }
  async function saveBulkMarks(){
-  let term=(el('bulkTerm')||el('mTerm')).value,teacher=(el('bulkTeacher')||el('mTeacher')).value;
+  let term=(el('bulkTerm')||el('mTerm')).value;
+  let teacher=(el('bulkTeacher')||el('mTeacher')).value;
   let rows=[...document.querySelectorAll('.bAoi1')],saved=0;
-  for(let i=0;i<rows.length;i++){
-    let a1=rows[i].value,a2=document.querySelectorAll('.bAoi2')[i].value,a3=document.querySelectorAll('.bAoi3')[i].value,ex=document.querySelectorAll('.bExam')[i].value;
-    if(a1===''&&a2===''&&a3===''&&ex==='')continue;
-    await db.collection('marks').add({schoolId:currentSchoolId,studentId:rows[i].dataset.id,studentName:rows[i].dataset.name,cls:bulkClass,subject:bulkSubject,term,teacher,aoi1:+a1||0,aoi2:+a2||0,aoi3:+a3||0,exam:+ex||0,createdAt:Date.now()});
-    saved++;
+  let button=document.querySelector('button[onclick="saveBulkMarks()"]');
+  if(button)button.disabled=true;
+  try{
+    for(let i=0;i<rows.length;i++){
+      let a1=rows[i].value;
+      let a2=document.querySelectorAll('.bAoi2')[i].value;
+      let a3=document.querySelectorAll('.bAoi3')[i].value;
+      let ex=document.querySelectorAll('.bExam')[i].value;
+      if(a1===''&&a2===''&&a3===''&&ex==='')continue;
+      let data={
+        schoolId:uid,
+        studentId:rows[i].dataset.id,
+        studentName:rows[i].dataset.name,
+        cls:bulkClass,
+        subject:bulkSubject,
+        term,
+        teacher,
+        aoi1:Number(a1||0),
+        aoi2:Number(a2||0),
+        aoi3:Number(a3||0),
+        exam:Number(ex||0),
+        createdAt:Date.now()
+      };
+      let schoolMarks=await db.collection('marks')
+        .where('schoolId','==',uid).get();
+      let existing=schoolMarks.docs.find(d=>{
+        let old=d.data();
+        return old.studentId===data.studentId &&
+          old.subject===data.subject && old.term===data.term;
+      });
+      if(existing) await existing.ref.set(data,{merge:true});
+      else await db.collection('marks').add(data);
+      saved++;
+    }
+    if(saved===0)alert('Enter at least one mark before saving.');
+    else alert(saved+' student mark record(s) saved successfully.');
+  }catch(error){
+    console.error('Bulk marks save failed:',error);
+    alert('Could not save marks: '+error.message);
+  }finally{
+    if(button)button.disabled=false;
   }
-  alert(saved?saved+' marks saved ✅':'Enter marks first');
 }
 async function addMark(){
   let sel=el('mStudent'); if(!sel.value)return alert('Select student');
@@ -550,6 +586,7 @@ function loadMarks(){
   db.collection('marks').where('schoolId','==',currentSchoolId).onSnapshot(snap=>{
     marksData=snap.docs.map(d=>({id:d.id,...d.data()}));
     el('marksList').innerHTML=marksData.length?marksData.map(m=>`<div style="display:flex;gap:6px;align-items:center;border-bottom:1px solid #ddd;padding:6px"><input type="checkbox" class="markCheck" value="${m.id}"><span style="flex:1">${m.studentName} - ${m.subject} ${m.term}<br>AOI ${m.aoi1},${m.aoi2},${m.aoi3} Exam ${m.exam}</span><button onclick="editMark('${m.id}')">Edit</button><button onclick="deleteMark('${m.id}')">Delete</button></div>`).join(''):'No marks saved';
-  },e=>alert(e.message));
+    renderBulk();
+  },e=>alert('Could not load marks: '+e.message));
 }
 </script></body></html>
