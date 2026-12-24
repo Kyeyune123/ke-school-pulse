@@ -134,6 +134,10 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 .dashExportCard button#exportEarningsBtn{background:#fff5d9;color:#805b00;border-color:#f7e7b5}
 @media(min-width:600px){.dashStats{grid-template-columns:repeat(4,minmax(0,1fr))}.dashStat{min-height:145px}.dashQuickGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.dashWelcome{padding:28px 30px}}
 
+
+/* Teachers and attendance refresh */
+.teacherCard{display:flex;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid #edf1f9}.teacherAvatar{width:42px;height:42px;min-width:42px;border-radius:14px;background:#e9f0ff;color:#1749a5;display:grid;place-items:center;font-weight:900}.teacherInfo{flex:1;min-width:0}.teacherInfo b,.teacherInfo small{display:block;overflow-wrap:anywhere}.teacherInfo small{font-size:11px;color:#71809b;margin-top:3px}.teacherCard button{width:auto;padding:8px 9px;font-size:11px}.attTools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.attTools button{font-size:12px;padding:11px 7px}.attStats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}.attStats div{background:#f0f5ff;border-radius:13px;text-align:center;padding:10px 3px}.attStats b,.attStats small{display:block}.attStats b{font-size:20px;color:#1749a5}.attStats small{font-size:10px;color:#64748b}.attModernRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid #edf1f9}.attStudent{min-width:0}.attStudent b,.attStudent small{display:block;overflow-wrap:anywhere}.attStudent small{font-size:10px;color:#75829b}.attModernRow select{width:125px;margin:0;padding:10px;font-size:13px}.savedMarkRow{display:flex;gap:6px;align-items:center;border-bottom:1px solid #edf1f9;padding:10px 0}.savedMarkRow>input{width:22px;flex-shrink:0}.savedMarkRow span{min-width:0;overflow-wrap:anywhere}.savedMarkRow small{color:#6b7890}.savedMarkRow button{width:auto;padding:8px 9px;font-size:11px}
+
 </style></head><body>
  <header><div class="logo"><div class="badge">K</div><div><h2>KE School Pulse</h2><p id="schTop">Secondary S1 - S6 • AOI 1-3</p></div></div></header>
 <div id="loginBox" class="card"><h3>Welcome 👋</h3>
@@ -211,19 +215,18 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 <button onclick="showClass('S3')">S3</button><button onclick="showClass('S4')">S4</button>
 <button onclick="showClass('S5')">S5</button><button onclick="showClass('S6')">S6</button></div>
 <h3 id="classTitle" style="margin-top:16px"></h3><p id="classTeacherLine"></p><div id="classList"></div></div></section>
-<section id="tab-teachers" class="hide"><div class="card"><h3>👩‍🏫 Add Teacher</h3>
-<input id="tName" placeholder="Teacher name"><input id="tSubject" placeholder="Subject">
-<div class="checks">
-<label><input type="checkbox" class="tCls" value="S1"> S1</label><label><input type="checkbox" class="tCls" value="S2"> S2</label>
-<label><input type="checkbox" class="tCls" value="S3"> S3</label><label><input type="checkbox" class="tCls" value="S4"> S4</label>
-<label><input type="checkbox" class="tCls" value="S5"> S5</label><label><input type="checkbox" class="tCls" value="S6"> S6</label></div>
-<input id="tPhone" placeholder="Phone"><button onclick="addTeacher()">Add Teacher</button><div id="teachers"></div></div></section>
-<section id="tab-attendance" class="hide"><div class="card"><h3>✅ Attendance</h3>
-<label>Date:</label><input id="attDate" type="date">
-<label>Class:</label><select id="attClass" onchange="renderAttendance()"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select>
-<p>Tick = Present, untick = Absent</p><div id="attList"></div>
-<button onclick="saveAttendance()">Save Attendance</button><p id="attMsg"></p>
-<h3>Saved Attendance</h3><div id="attSummary"></div></div></section>
+<section id="tab-teachers" class="hide">
+<div class="card"><h3 id="teacherFormTitle">👩‍🏫 Add Teacher</h3>
+<input id="tName" placeholder="Teacher full name"><input id="tSubject" placeholder="Main subject">
+<div class="checks"><label><input type="checkbox" class="tCls" value="S1"> S1</label><label><input type="checkbox" class="tCls" value="S2"> S2</label><label><input type="checkbox" class="tCls" value="S3"> S3</label><label><input type="checkbox" class="tCls" value="S4"> S4</label><label><input type="checkbox" class="tCls" value="S5"> S5</label><label><input type="checkbox" class="tCls" value="S6"> S6</label></div>
+<input id="tPhone" placeholder="Phone number"><select id="tStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
+<button id="teacherSaveBtn" onclick="addTeacher()">Add Teacher</button><button id="teacherCancelBtn" class="hide" onclick="cancelTeacherEdit()" style="background:#eef3ff;color:#123a9c">Cancel edit</button></div>
+<div class="card"><h3>Staff directory</h3><input id="teacherSearch" placeholder="Search teacher or subject" oninput="renderTeachers()"><select id="teacherClassFilter" onchange="renderTeachers()"><option value="">All classes</option><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select><select id="teacherStatusFilter" onchange="renderTeachers()"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select><div id="teacherStats" class="dashLive"></div><div id="teachers"></div></div></section>
+<section id="tab-attendance" class="hide"><div class="card"><h3>✅ Daily attendance</h3>
+<label>Date</label><input id="attDate" type="date" onchange="renderAttendance()"><label>Class</label><select id="attClass" onchange="renderAttendance()"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select>
+<div class="attTools"><button type="button" onclick="markAllAttendance('Present')">✓ Mark all present</button><button type="button" onclick="markAllAttendance('Absent')" style="background:#fff0f0;color:#b42318">Mark all absent</button></div>
+<div id="attStats" class="attStats"></div><div id="attList"></div><button onclick="saveAttendance()">💾 Save attendance</button><p id="attMsg"></p>
+</div><div class="card"><h3>Attendance history</h3><p>Recent saved class records</p><div id="attSummary"></div></div></section>
 <section id="tab-fees" class="hide"><div class="card"><h3>💰 My Earnings 👑</h3>
 <div class="stat"><b id="totalEarned" style="font-size:26px">UGX 0</b>Total Earned</div><br>
 <div class="grid"><div class="stat2"><b id="paidSchools">0</b>Payments</div>
@@ -316,7 +319,7 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 const firebaseConfig={apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
 const OWNER="kyeyuneedwin93@gmail.com",PAY_NUM="0767668810";
-let studentsData=[],schoolData={},currentClass="S1",uid="",currentSchoolId="",myEmail="",selectedPlan="Pro",selectedAmount=250000,ttData=[],attData=[],earningsData=[],marksData=[],editingStudentId="",editingMarkId="",bulkClass="S1",bulkSubject="English Language";
+let studentsData=[],teachersData=[],schoolData={},currentClass="S1",uid="",currentSchoolId="",myEmail="",selectedPlan="Pro",selectedAmount=250000,ttData=[],attData=[],earningsData=[],marksData=[],editingStudentId="",editingMarkId="",bulkClass="S1",bulkSubject="English Language";
 const subjects=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition","General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal","Break","Lunch","Games","Debate","Assembly"];
 mSubject.innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");ttSubject.innerHTML=subjects.map(s=>`<option>${s}</option>`).join("");
 bulkSubjectChips.innerHTML=subjects.slice(0,24).map(s=>`<button onclick="setBulkSubject('${s}',this)">${s}</button>`).join("");
@@ -453,22 +456,23 @@ async function addStudent(){let data={schoolId:uid,name:sName.value,adm:sAdm.val
 function loadStudents(){db.collection("students").where("schoolId","==",uid).onSnapshot(s=>{studentsData=s.docs.map(d=>({id:d.id,...d.data()}));totalStudents.innerText=studentsData.length;
  classCounts.innerHTML=["S1","S2","S3","S4","S5","S6"].map(c=>`<div class="stat"><h2>${studentsData.filter(x=>x.cls==c).length}</h2><p>${c}</p></div>`).join("");
   let o=studentsData.map(x=>`<option value="${x.id}">${x.name} (${x.cls})</option>`).join("");mStudent.innerHTML=o;rStudent.innerHTML=o;showClass(currentClass);renderAttendance();renderBulk();});}
-   async function addTeacher(){let c=[...document.querySelectorAll(".tCls:checked")].map(x=>x.value);if(!c.length){alert("Tick class");return;}
- await db.collection("teachers").add({schoolId:uid,name:tName.value,subject:tSubject.value,cls:c.join(", "),phone:tPhone.value});}
-function loadTeachers(){db.collection("teachers").where("schoolId","==",uid).onSnapshot(s=>{totalTeachers.innerText=s.size;
- teachers.innerHTML=s.docs.map(d=>{let x=d.data();return `<div class="listRow"><span>${x.name}<br><small>${x.subject} - ${x.cls}</small></span><button class="del" onclick="delDoc('teachers','${d.id}','${x.name}')">Delete</button></div>`}).join("");});}
-function renderAttendance(){let list=studentsData.filter(x=>x.cls==attClass.value).sort((a,b)=>a.name.localeCompare(b.name));
- attList.innerHTML=list.length?list.map(x=>`<label class="attRow"><span>${x.name}</span><input type="checkbox" class="attCheck" value="${x.id}" checked></label>`).join(""):"<p>No students in "+attClass.value+"</p>";}
-async function saveAttendance(){let checks=[...document.querySelectorAll(".attCheck")];if(!checks.length){alert("No students");return;}
- for(let c of checks){let st=studentsData.find(x=>x.id==c.value);
-  await db.collection("attendance").doc(uid+"_"+attDate.value+"_"+st.id).set({schoolId:uid,studentId:st.id,student:st.name,cls:st.cls,date:attDate.value,present:c.checked});}
- attMsg.innerText="✅ Attendance saved for "+attClass.value+" on "+attDate.value;}
-function loadAttendance(){db.collection("attendance").where("schoolId","==",uid).onSnapshot(s=>{attData=s.docs.map(d=>d.data());
- let today=new Date().toISOString().slice(0,10);
- presentToday.innerText=attData.filter(x=>x.date==today&&x.present).length;
- absentToday.innerText=attData.filter(x=>x.date==today&&!x.present).length;
- let groups={};attData.forEach(x=>{let k=x.date+" "+x.cls;groups[k]=groups[k]||{p:0,a:0};x.present?groups[k].p++:groups[k].a++;});
- attSummary.innerHTML=Object.keys(groups).sort().reverse().slice(0,20).map(k=>`<div class="listRow"><span>${k}</span><b>✅ ${groups[k].p} &nbsp; ❌ ${groups[k].a}</b></div>`).join("")||"No attendance yet";});}
+let editingTeacherId='';
+async function addTeacher(){let c=[...document.querySelectorAll('.tCls:checked')].map(x=>x.value);if(!tName.value.trim()){alert('Enter teacher name');return;}if(!c.length){alert('Select at least one class');return;}
+ let data={schoolId:uid,name:tName.value.trim(),subject:tSubject.value.trim(),cls:c.join(', '),phone:tPhone.value.trim(),status:tStatus.value||'Active'};
+ if(editingTeacherId){await db.collection('teachers').doc(editingTeacherId).update(data);}else{await db.collection('teachers').add(data);}cancelTeacherEdit();}
+function cancelTeacherEdit(){editingTeacherId='';['tName','tSubject','tPhone'].forEach(id=>el(id).value='');document.querySelectorAll('.tCls').forEach(x=>x.checked=false);el('tStatus').value='Active';el('teacherFormTitle').innerText='👩‍🏫 Add Teacher';el('teacherSaveBtn').innerText='Add Teacher';el('teacherCancelBtn').classList.add('hide');}
+function editTeacher(id){let t=teachersData.find(x=>x.id===id);if(!t)return;editingTeacherId=id;el('tName').value=t.name||'';el('tSubject').value=t.subject||'';el('tPhone').value=t.phone||'';el('tStatus').value=t.status||'Active';document.querySelectorAll('.tCls').forEach(x=>x.checked=(t.cls||'').split(/[, ]+/).includes(x.value));el('teacherFormTitle').innerText='✏️ Edit teacher';el('teacherSaveBtn').innerText='Save changes';el('teacherCancelBtn').classList.remove('hide');window.scrollTo(0,0);}
+function loadTeachers(){db.collection('teachers').where('schoolId','==',uid).onSnapshot(s=>{teachersData=s.docs.map(d=>({id:d.id,...d.data()}));totalTeachers.innerText=teachersData.length;renderTeachers();});}
+function renderTeachers(){let q=(el('teacherSearch')?.value||'').toLowerCase(),cl=el('teacherClassFilter')?.value||'',st=el('teacherStatusFilter')?.value||'';let arr=teachersData.filter(t=>(!q||[t.name,t.subject,t.phone].join(' ').toLowerCase().includes(q))&&(!cl||(t.cls||'').split(/[, ]+/).includes(cl))&&(!st||(t.status||'Active')===st));
+ el('teacherStats').innerText=teachersData.filter(t=>(t.status||'Active')==='Active').length+' active • '+teachersData.length+' total';el('teachers').innerHTML=arr.length?arr.map(t=>`<div class="teacherCard"><div class="teacherAvatar">${initials(t.name)}</div><div class="teacherInfo"><b>${escapeHTML(t.name||'Unnamed teacher')}</b><small>${escapeHTML(t.subject||'Subject not set')} • ${escapeHTML(t.cls||'No class')}</small><small>${escapeHTML(t.phone||'No phone')} • ${escapeHTML(t.status||'Active')}</small></div><button class="editBtn" onclick="editTeacher('${t.id}')">Edit</button><button class="del" onclick="delDoc('teachers','${t.id}','${String(t.name||'teacher').replace(/'/g, '')}')">Delete</button></div>`).join(''):'<p>No teachers match this search.</p>';}
+function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function attendanceStatus(record){return record?.status|| (record?.present===false?'Absent':'Present');}
+function renderAttendance(){if(!el('attDate')?.value)el('attDate').value=new Date().toISOString().slice(0,10);let date=el('attDate').value,cls=el('attClass').value,list=studentsData.filter(x=>x.cls===cls).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+ el('attList').innerHTML=list.length?list.map(st=>{let rec=attData.find(a=>a.date===date&&a.studentId===st.id),status=rec?attendanceStatus(rec):'Present';return `<div class="attModernRow"><div class="attStudent"><b>${escapeHTML(st.name||'Unnamed student')}</b><small>${escapeHTML(st.adm||'')}</small></div><select class="attStatus" data-id="${st.id}" aria-label="Attendance for ${escapeHTML(st.name)}"><option ${status==='Present'?'selected':''}>Present</option><option ${status==='Absent'?'selected':''}>Absent</option><option ${status==='Late'?'selected':''}>Late</option><option ${status==='Excused'?'selected':''}>Excused</option></select></div>`}).join(''):'<p>No students in '+cls+'</p>';updateAttendanceStats();}
+function markAllAttendance(status){document.querySelectorAll('.attStatus').forEach(x=>x.value=status);updateAttendanceStats();}
+function updateAttendanceStats(){let a=[...document.querySelectorAll('.attStatus')].map(x=>x.value);let counts={Present:0,Absent:0,Late:0,Excused:0};a.forEach(x=>counts[x]++);if(el('attStats'))el('attStats').innerHTML=Object.entries(counts).map(([k,v])=>`<div><b>${v}</b><small>${k}</small></div>`).join('');}
+async function saveAttendance(){let controls=[...document.querySelectorAll('.attStatus')];if(!controls.length){alert('No students in this class');return;}let date=attDate.value;if(!date){alert('Choose attendance date');return;}try{for(let c of controls){let st=studentsData.find(x=>x.id===c.dataset.id);if(!st)continue;let status=c.value;await db.collection('attendance').doc(uid+'_'+date+'_'+st.id).set({schoolId:uid,studentId:st.id,student:st.name,cls:st.cls,date,status,present:status==='Present'||status==='Late'});}attMsg.innerText='✅ Attendance saved for '+attClass.value+' on '+date;}catch(e){alert('Attendance could not be saved: '+e.message);}}
+function loadAttendance(){db.collection('attendance').where('schoolId','==',uid).onSnapshot(s=>{attData=s.docs.map(d=>({id:d.id,...d.data()}));let today=new Date().toISOString().slice(0,10),tod=attData.filter(x=>x.date===today);presentToday.innerText=tod.filter(x=>attendanceStatus(x)==='Present'||attendanceStatus(x)==='Late').length;absentToday.innerText=tod.filter(x=>attendanceStatus(x)==='Absent').length;let groups={};attData.forEach(x=>{let k=x.date+' '+x.cls;groups[k]=groups[k]||{Present:0,Absent:0,Late:0,Excused:0};let st=attendanceStatus(x);groups[k][groups[k][st]===undefined?'Excused':st]++;});attSummary.innerHTML=Object.keys(groups).sort().reverse().slice(0,25).map(k=>`<div class="listRow"><span><b>${escapeHTML(k)}</b><br><small>Present ${groups[k].Present} • Absent ${groups[k].Absent} • Late ${groups[k].Late} • Excused ${groups[k].Excused}</small></span></div>`).join('')||'No attendance yet';if(!el('tab-attendance').classList.contains('hide'))renderAttendance();});}
 async function addEarning(){if(!earnSchool.value||!Number(earnAmount.value)){alert("Enter school and amount");return;}
  await db.collection("ownerPayments").add({school:earnSchool.value,email:"",plan:earnPlan.value,
   amount:Number(earnAmount.value),created:Date.now()});
@@ -644,7 +648,7 @@ function loadMarks(){
   if(!currentSchoolId)return;
   db.collection('marks').where('schoolId','==',currentSchoolId).onSnapshot(snap=>{
     marksData=snap.docs.map(d=>({id:d.id,...d.data()}));
-    el('marksList').innerHTML=marksData.length?marksData.map(m=>`<div style="display:flex;gap:6px;align-items:center;border-bottom:1px solid #ddd;padding:6px"><input type="checkbox" class="markCheck" value="${m.id}"><span style="flex:1">${m.studentName} - ${m.subject} ${m.term}<br>AOI ${m.aoi1},${m.aoi2},${m.aoi3} Exam ${m.exam}</span><button onclick="editMark('${m.id}')">Edit</button><button onclick="deleteMark('${m.id}')">Delete</button></div>`).join(''):'No marks saved';
+    el('marksList').innerHTML=marksData.length?marksData.map(m=>{let stu=studentsData.find(x=>x.id===m.studentId),name=m.studentName||m.student||m.name||stu?.name||'Unknown student',sub=m.subject||m.subjectName||'Subject not set',term=m.term||'Term not set';return `<div class="savedMarkRow"><input type="checkbox" class="markCheck" value="${m.id}"><span style="flex:1"><b>${escapeHTML(name)}</b><br><small>${escapeHTML(sub)} • ${escapeHTML(term)} • ${escapeHTML(m.cls||stu?.cls||'')}</small><br><small>AOI ${Number(m.aoi1||0)}, ${Number(m.aoi2||0)}, ${Number(m.aoi3||0)} • Exam ${Number(m.exam||0)}</small></span><button class="editBtn" onclick="editMark('${m.id}')">Edit</button><button class="del" onclick="deleteMark('${m.id}')">Delete</button></div>`}).join(''):'No marks saved';
     renderBulk();
   },e=>alert('Could not load marks: '+e.message));
 }
