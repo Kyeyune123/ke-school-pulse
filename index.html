@@ -127,6 +127,101 @@ async function ownerSetSubscription(id,status){if(userEmail!==OWNER_EMAIL)return
 async function ownerSetFee(id){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");const fee=Number($("fee_"+id).value);if(!Number.isFinite(fee)||fee<0)return alert("Enter a valid fee.");try{await db.collection("settings").doc(id).set({fee,updatedAt:Date.now()},{merge:true});$("ownerMsg").innerText="School fee saved."}catch(e){$("ownerMsg").innerText=e.message}}
 async function ownerRecordPayment(id){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");const amount=Number($("pay_"+id).value);if(!Number.isFinite(amount)||amount<=0)return alert("Enter a valid payment amount.");try{const ref=db.collection("settings").doc(id),d=ownerSchools.find(s=>s.id===id)||{},total=Number(d.amountPaid||d.totalPaid||0)+amount;await ref.set({amountPaid:total,totalPaid:total,paymentStatus:"paid",lastPaymentAt:Date.now(),updatedAt:Date.now()},{merge:true});await db.collection("platformPayments").add({schoolId:id,schoolName:d.name||"",amount,currency:"UGX",recordedBy:userEmail,createdAt:Date.now()});$("ownerMsg").innerText="Payment recorded. Confirm actual receipt before recording payments."}catch(e){$("ownerMsg").innerText="Payment record failed: "+e.message}}
 async function saveDefaultFee(){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");const fee=Number($("defaultFee").value);if(!Number.isFinite(fee)||fee<0)return alert("Enter a valid fee.");try{await db.collection("platform").doc("settings").set({defaultFee:fee,updatedAt:Date.now()},{merge:true});defaultFee=fee;$("ownerMsg").innerText="Default subscription fee saved."}catch(e){$("ownerMsg").innerText="Could not save fee: "+e.message}}
+ /* KE SCHOOLPULSE – REPORT AND MARKS UPDATE */
+
+function refreshSchoolBadge(){
+  const preview = document.getElementById("schoolBadgePreview");
+  if(!preview) return;
+
+  preview.src = school.badgeData || "";
+  preview.classList.toggle("hide", !school.badgeData);
+}
+
+/* Refresh badge after school settings load */
+if(typeof db !== "undefined" && typeof uid !== "undefined"){
+  db.collection("settings").doc(uid).get().then(doc=>{
+    if(doc.exists){
+      school = doc.data() || {};
+      refreshSchoolBadge();
+    }
+  }).catch(error=>{
+    console.error("Badge loading error:",error);
+  });
+}
+
+/* Report card layout */
+function buildReport(st){
+  const subjects = [...new Set(
+    marks
+      .filter(m=>m.studentId===st.id)
+      .map(m=>m.subject)
+  )];
+
+  const schoolName = school.name || "SCHOOL NAME";
+  const badge = school.badgeData
+    ? `<img src="${school.badgeData}" style="width:85px;height:85px;object-fit:contain">`
+    : "";
+
+  let rows = subjects.map(subject=>{
+    const m = marks.find(x=>
+      x.studentId===st.id && x.subject===subject
+    );
+
+    if(!m) return "";
+
+    const aoi = Number(m.aoi20 ?? m.aoi ?? 0);
+    const exam = Number(m.exam ?? 0);
+    const total = aoi + exam;
+
+    return `
+      <tr>
+        <td>${subject}</td>
+        <td>${aoi}</td>
+        <td>${exam}</td>
+        <td>${total}</td>
+        <td>${m.grade || ""}</td>
+        <td>${m.teacherInitials || ""}</td>
+        <td>${m.remarks || ""}</td>
+      </tr>`;
+  }).join("");
+
+  return `
+    <div class="report-card" style="background:white;color:#111;padding:20px;border:1px solid #333">
+      <div style="text-align:center">
+        ${badge}
+        <h2>${schoolName}</h2>
+        <p>${school.address || ""}</p>
+        <h3>STUDENT PROGRESS REPORT</h3>
+      </div>
+
+      <p><b>Student:</b> ${st.name || ""}</p>
+      <p><b>Class:</b> ${st.class || ""}</p>
+      <p><b>Term:</b> ${school.term || ""}</p>
+
+      <table style="width:100%;border-collapse:collapse" border="1" cellpadding="6">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>AOI /20</th>
+            <th>Exam /80</th>
+            <th>Total /100</th>
+            <th>Grade</th>
+            <th>Teacher initials</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+
+      <br>
+      <p><b>Class Teacher's Remarks:</b> ........................................</p>
+      <p><b>Class Teacher's Initials:</b> ........................................</p>
+      <p><b>Head Teacher's Remarks:</b> ........................................</p>
+      <p><b>Head Teacher's Signature:</b> ........................................</p>
+    </div>`;
+}
+
+console.log("KE SchoolPulse report update loaded.");
 </script>
 </body>
 </html>
