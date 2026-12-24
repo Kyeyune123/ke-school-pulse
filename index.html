@@ -316,5 +316,14 @@ window.buildReport=function(st){
 };
 })();
 </script>
+ <style>
+.report,.report *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+@media print{
+ @page{size:A4 portrait;margin:6mm}
+ html,body{background:#fff!important;margin:0!important;padding:0!important}
+ #reportArea{overflow:visible!important;background:#fff!important}
+ .report{width:198mm!important;min-height:auto!important;margin:0!important;padding:7mm!important;box-shadow:none!important;zoom:.72;page-break-inside:avoid!important;break-inside:avoid!important}
+}
+</style>
 </body>
 </html>
