@@ -506,10 +506,10 @@ editingMarkId=null,bulkClass='S1',bulkSubject='';
  function el(id){return document.getElementById(id)}
 function sName(s){return s.name||s.studentName||s.fullName||'Student'}
 function sClass(s){return s.cls||s.class||s.className||s.level||s.stream||''}
-function subjects(){let o=[...el('mSubject').options].map(x=>x.value||x.text).filter(Boolean);return o.length?o:['Mathematics','English','Biology','Chemistry','Physics']}
+function getsubjectsList(){let o=[...el('mSubject').options].map(x=>x.value||x.text).filter(Boolean);return o.length?o:['Mathematics','English','Biology','Chemistry','Physics']}
 function setBulkClass(c){bulkClass=c;renderBulk()}
 function renderBulk(){
-  let subs=subjects(); if(!bulkSubject||!subs.includes(bulkSubject))bulkSubject=subs[0];
+  let subs=getsubjectsList(); if(!bulkSubject||!subs.includes(bulkSubject))bulkSubject=subs[0];
   el('bulkSubjectChips').innerHTML=subs.map(s=>`<button type="button" onclick="bulkSubject='${s.replace(/'/g,"\\'")}';renderBulk()" style="padding:6px 10px;margin:2px;border-radius:16px;${s===bulkSubject?'background:#137333;color:#fff':''}">${s}</button>`).join('');
   let box=el('bulkList')||el('bulkMarks')||el('bulkStudents');
   if(!box){box=document.createElement('div');box.id='bulkList';el('bulkSubjectChips').after(box)}
