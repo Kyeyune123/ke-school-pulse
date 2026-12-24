@@ -472,5 +472,12 @@ window.buildReport=function(st){
 };
 })();
 </script>
+ <script>
+["markStream","bulkStream","markYear","bulkYear","examTotal","markExamTotal"].forEach(id=>{
+ if(!document.getElementById(id)){
+  let i=document.createElement("input");i.id=id;i.value=id.includes("Year")?"2026":"";i.style.display="none";document.body.appendChild(i);
+ }
+});
+</script>
 </body>
 </html>
