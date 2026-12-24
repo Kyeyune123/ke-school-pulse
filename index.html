@@ -94,6 +94,46 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
  .rFoot{margin:10px -8px -8px;padding:9px 14px;font-size:11.5px;line-height:1.45}
  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+/* Modern KE School Pulse dashboard */
+#tab-home{padding:4px 0 18px}
+#tab-home .card{border:1px solid #e8edf7}
+.dashWelcome{margin:14px 14px 20px;padding:23px 22px;border-radius:25px;background:linear-gradient(125deg,#071f59 0%,#124cc4 62%,#2875ff 100%);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;overflow:hidden;position:relative;box-shadow:0 12px 28px rgba(15,61,150,.18)}
+.dashWelcome:after{content:"";position:absolute;width:170px;height:170px;border:1px solid rgba(255,255,255,.14);border-radius:50%;right:45px;top:-105px;box-shadow:0 0 0 22px rgba(255,255,255,.045),0 0 0 45px rgba(255,255,255,.035)}
+.dashWelcomeText{position:relative;z-index:1}.dashWelcome h2{font-size:24px;margin:7px 0 5px;color:#fff}.dashWelcome p{margin:0;color:#dce8ff;font-size:13px;line-height:1.5}
+.dashWelcomeMark{width:58px;height:58px;min-width:58px;border-radius:19px;background:#ffc629;color:#09245e;display:grid;place-items:center;font-size:29px;font-weight:950;box-shadow:0 7px 18px rgba(0,0,0,.15);z-index:1}
+.dashEyebrow{font-size:10px;letter-spacing:1.35px;font-weight:900;color:#7182a7}
+.dashWelcome .dashEyebrow{color:#c9dcff}
+.dashSectionHead{display:flex;align-items:center;justify-content:space-between;margin:0 18px 12px;gap:8px}
+.dashSectionHead h3,.dashQuickCard h3,.dashExportCard h3{font-size:19px;margin:3px 0 0;color:#122653}
+.dashLive{font-size:10px;font-weight:800;color:#16834b;background:#e8f8ef;border-radius:99px;padding:7px 9px;white-space:nowrap}
+.dashLive i{display:inline-block;width:6px;height:6px;background:#19a45c;border-radius:50%;margin-right:4px;vertical-align:1px}
+.dashStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:0 14px 23px}
+.dashStat{min-height:135px;border-radius:20px;padding:15px 15px 14px;color:#fff;box-shadow:0 8px 18px rgba(18,45,100,.10);position:relative;overflow:hidden}
+.dashStat:after{content:"";position:absolute;width:85px;height:85px;border-radius:50%;border:17px solid rgba(255,255,255,.09);right:-28px;bottom:-38px}
+.dashBlue{background:linear-gradient(145deg,#123d9a,#1768e8)}.dashPurple{background:linear-gradient(145deg,#49349b,#8060df)}
+.dashGreen{background:linear-gradient(145deg,#08794f,#1db77b)}.dashOrange{background:linear-gradient(145deg,#a64d16,#f39a35)}
+.dashStatTop{display:flex;align-items:center;justify-content:space-between}
+.dashIcon{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:16px}
+.dashStatLabel{font-size:9px;letter-spacing:1px;font-weight:900;color:rgba(255,255,255,.8)}
+.dashStat b{display:block;font-size:35px;line-height:1.15;margin-top:12px;color:#fff}
+.dashStatName{display:block;font-size:12px;color:rgba(255,255,255,.88);margin-top:2px}
+.classHeading{margin-top:3px}
+.dashMiniNote{font-size:11px;color:#7483a0;font-weight:700}
+.dashClassGrid{margin:0 14px 14px;gap:9px!important}
+#classCounts .stat{background:#fff!important;color:#17366e!important;border:1px solid #e4eaf5;border-radius:17px!important;padding:14px 8px!important;text-align:left!important;box-shadow:0 5px 15px rgba(16,42,90,.055)}
+#classCounts .stat h2{font-size:23px;margin:0 0 3px;color:#164db5}
+#classCounts .stat p{margin:0;color:#6d7c98;font-size:12px;font-weight:800}
+.dashSubLine{margin:12px 16px;color:#657493;font-size:12px}
+.dashQuickCard,.dashExportCard{margin:14px;padding:18px;border-radius:22px;background:#fff;border:1px solid #e8edf7;box-shadow:0 7px 22px rgba(18,45,100,.055)}
+.dashQuickCard>div:first-child p,.dashExportCard>div:first-child p{font-size:12px;color:#7785a0;margin:5px 0 14px}
+.dashQuickGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dashQuickGrid button{margin:0;background:#f3f6fd;color:#18356f;border:1px solid #e5ebf7;border-radius:14px;padding:12px 9px;font-size:11px;display:flex;align-items:center;gap:7px;text-align:left;min-height:48px}
+.dashQuickGrid button span{font-size:18px}
+.dashExportCard button{margin:5px 0;background:#edf5ff;color:#174a9f;border:1px solid #dce9ff;font-size:13px}
+.dashExportCard button#exportEarningsBtn{background:#fff5d9;color:#805b00;border-color:#f7e7b5}
+@media(min-width:600px){.dashStats{grid-template-columns:repeat(4,minmax(0,1fr))}.dashStat{min-height:145px}.dashQuickGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.dashWelcome{padding:28px 30px}}
+
 </style></head><body>
  <header><div class="logo"><div class="badge">K</div><div><h2>KE School Pulse</h2><p id="schTop">Secondary S1 - S6 • AOI 1-3</p></div></div></header>
 <div id="loginBox" class="card"><h3>Welcome 👋</h3>
@@ -105,17 +145,36 @@ nav button{background:none;color:#667;padding:6px 1px;margin:0;font-size:10px}na
 <p id="msg"></p></div>
 <div id="app" class="hide">
 <section id="tab-home">
-<div class="card"><h3>📊 Dashboard</h3>
-<div class="grid"><div class="stat"><b id="totalStudents">0</b>Students</div>
-<div class="stat"><b id="totalTeachers">0</b>Teachers</div></div><br>
-<div class="grid"><div class="stat2"><b id="presentToday">0</b>Present Today</div>
-<div class="stat2"><b id="absentToday">0</b>Absent Today</div></div><br>
-<div class="grid" id="classCounts"></div>
-<p id="subLine" style="font-weight:bold"></p>
-<h3 style="margin-top:18px">📥 Backup / Export to Excel</h3>
-<button onclick="exportStudents()" style="background:#137333">Export Students Excel</button>
-<button onclick="exportMarks()" style="background:#137333">Export Marks Excel</button>
-<button id="exportEarningsBtn" class="hide" onclick="exportEarnings()" style="background:#137333">Export My Earnings Excel 👑</button></div>
+<div class="dashWelcome">
+  <div class="dashWelcomeText"><span class="dashEyebrow">SCHOOL OVERVIEW</span><h2>Welcome back 👋</h2>
+  <p>Here is what's happening at your school today.</p></div>
+  <div class="dashWelcomeMark">K</div>
+</div>
+<div class="dashSectionHead"><div><span class="dashEyebrow">AT A GLANCE</span><h3>Dashboard overview</h3></div><span class="dashLive"><i></i> Live records</span></div>
+<div class="dashStats">
+  <div class="dashStat dashBlue"><div class="dashStatTop"><span class="dashIcon">🎓</span><span class="dashStatLabel">ENROLMENT</span></div><b id="totalStudents">0</b><span class="dashStatName">Total students</span></div>
+  <div class="dashStat dashPurple"><div class="dashStatTop"><span class="dashIcon">👩‍🏫</span><span class="dashStatLabel">STAFF</span></div><b id="totalTeachers">0</b><span class="dashStatName">Total teachers</span></div>
+  <div class="dashStat dashGreen"><div class="dashStatTop"><span class="dashIcon">✓</span><span class="dashStatLabel">ATTENDANCE</span></div><b id="presentToday">0</b><span class="dashStatName">Present today</span></div>
+  <div class="dashStat dashOrange"><div class="dashStatTop"><span class="dashIcon">↗</span><span class="dashStatLabel">ATTENDANCE</span></div><b id="absentToday">0</b><span class="dashStatName">Absent today</span></div>
+</div>
+<div class="dashSectionHead classHeading"><div><span class="dashEyebrow">ENROLMENT BY LEVEL</span><h3>Class population</h3></div><span class="dashMiniNote">S1 – S6</span></div>
+<div class="dashClassGrid grid" id="classCounts"></div>
+<p id="subLine" class="dashSubLine"></p>
+<div class="dashQuickCard"><div><span class="dashEyebrow">QUICK ACCESS</span><h3>Manage your school</h3><p>Open a section to update school records.</p></div>
+  <div class="dashQuickGrid">
+    <button onclick="tab('students',document.querySelectorAll('nav button')[1])"><span>🎓</span>Add students</button>
+    <button onclick="tab('teachers',document.querySelectorAll('nav button')[2])"><span>👩‍🏫</span>Manage teachers</button>
+    <button onclick="tab('attendance',document.querySelectorAll('nav button')[3])"><span>✓</span>Take attendance</button>
+    <button onclick="tab('marks',document.querySelectorAll('nav button')[6])"><span>✏️</span>Enter marks</button>
+    <button onclick="tab('report',document.querySelectorAll('nav button')[7])"><span>🧾</span>Student reports</button>
+    <button onclick="tab('timetable',document.querySelectorAll('nav button')[5])"><span>🗓️</span>Timetable</button>
+  </div>
+</div>
+<div class="dashExportCard"><div><span class="dashEyebrow">DATA & SAFETY</span><h3>Backup / Export</h3><p>Download copies of your school records.</p></div>
+  <button onclick="exportStudents()">⬇️ Export students</button>
+  <button onclick="exportMarks()">⬇️ Export marks</button>
+  <button id="exportEarningsBtn" class="hide" onclick="exportEarnings()">⬇️ Export my earnings 👑</button>
+</div>
 <div class="card hide" id="ownerCard"><h3>👑 Owner Panel</h3><p>All schools using KE School Pulse:</p><div id="ownerList"></div></div>
 <div class="card"><h3>🏫 School Setup</h3>
 <input id="schName" placeholder="School name"><input id="schMotto" placeholder="Motto">
