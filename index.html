@@ -223,5 +223,98 @@ function buildReport(st){
 
 console.log("KE SchoolPulse report update loaded.");
 </script>
+ <script>
+/* DASHBOARD + REPORT + BADGE ONLY */
+(function(){
+let dashDone=false,badgeDone=false;
+setInterval(()=>{
+ if(!dashDone&&document.getElementById("home")){
+  dashDone=true;
+  document.querySelector("#home .card").innerHTML=`
+  <div style="background:linear-gradient(135deg,#0b2a5b,#123f7d);padding:14px;border-radius:24px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+   <div class="stat">👥<b id="studentCount">0</b>Students</div>
+   <div class="stat">🎓<b id="teacherCount">0</b>Teachers</div>
+   <div class="stat">📅<b id="attendancePercent">0%</b>Attendance</div>
+   <div class="stat">🏫<b>6</b>Classes</div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+   <button class="secondary" onclick="showPage('students')">👥<br><b>Students</b><br>Open section ›</button>
+   <button class="secondary" onclick="showPage('teachers')">🎓<br><b>Teachers</b><br>Open section ›</button>
+   <button class="secondary" onclick="showPage('marks')">📋<br><b>Marks Entry</b><br>Open section ›</button>
+   <button class="secondary" onclick="showPage('reports')">📄<br><b>Report Cards</b><br>Open section ›</button>
+  </div>
+  <p class="smalltxt">Present: <b id="presentCount">0</b> • Absent: <b id="absentCount">0</b></p>`;
+ }
+ if(!badgeDone&&document.getElementById("schoolName")){
+  badgeDone=true;
+  let d=document.createElement("div");
+  d.innerHTML=`<img id="badgePreview" style="width:110px;height:110px;object-fit:contain;display:none;margin:auto">
+  <label>School badge</label><input type="file" accept="image/*" onchange="uploadBadge(this)">
+  <p id="badgeMsg" class="smalltxt"></p>`;
+  document.getElementById("schoolName").before(d);
+ }
+ let bp=document.getElementById("badgePreview");
+ if(bp&&window.school&&school.badgeData&&bp.src!==school.badgeData){bp.src=school.badgeData;bp.style.display="block"}
+ let sc=document.getElementById("studentCount");
+ if(sc&&window.students){
+  sc.innerText=students.length;
+  document.getElementById("teacherCount").innerText=teachers.length;
+  let today=new Date().toISOString().slice(0,10),a=attendance.filter(x=>x.date===today);
+  let p=a.filter(x=>["Present","Late"].includes(x.status)).length;
+  document.getElementById("presentCount").innerText=p;
+  document.getElementById("absentCount").innerText=a.filter(x=>x.status==="Absent").length;
+  document.getElementById("attendancePercent").innerText=a.length?Math.round(p/a.length*100)+"%":"0%";
+ }
+},800);
+
+window.uploadBadge=function(i){
+ let f=i.files[0];if(!f)return;
+ let img=new Image();
+ img.onload=async()=>{
+  let c=document.createElement("canvas");c.width=c.height=300;
+  c.getContext("2d").drawImage(img,0,0,300,300);
+  school.badgeData=c.toDataURL("image/png");
+  let bp=document.getElementById("badgePreview");bp.src=school.badgeData;bp.style.display="block";
+  try{await db.collection("settings").doc(uid).set({badgeData:school.badgeData},{merge:true});
+  document.getElementById("badgeMsg").innerText="Badge saved ✅";}
+  catch(e){document.getElementById("badgeMsg").innerText=e.message}
+ };
+ img.src=URL.createObjectURL(f);
+};
+
+window.buildReport=function(st){
+ const term=document.getElementById("reportTerm").value;
+ const sm=marks.filter(m=>m.studentId===st.id&&m.term===term);
+ const total=sm.reduce((a,m)=>a+Number(m.score||0),0),avg=sm.length?total/sm.length:0;
+ const rank=students.filter(s=>s.cls===st.cls).map(s=>{
+  let z=marks.filter(m=>m.studentId===s.id&&m.term===term);
+  return{id:s.id,avg:z.length?z.reduce((a,m)=>a+Number(m.score||0),0)/z.length:0}
+ }).sort((a,b)=>b.avg-a.avg);
+ const pos=rank.findIndex(x=>x.id===st.id)+1,clsTotal=students.filter(s=>s.cls===st.cls).length;
+ const comment=t=>t>=90?"Exceptional work, keep it up":t>=75?"Outstanding, aim even higher":t>=65?"Good work, aim higher":t>=50?"Fair, aim higher":t>=40?"A little more reading needed":"Must work extra hard";
+ const initials=n=>(n||"").split(" ").map(x=>x[0]).join("").toUpperCase();
+ return `<div class="report" style="background:#fff;color:#123;padding:18px">
+ <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid #f5b301;padding-bottom:10px">
+ ${school.badgeData?`<img src="${school.badgeData}" style="width:90px;height:90px;object-fit:contain">`:`<div style="font-size:34px;font-weight:bold;border:3px solid #0b2a5b;border-radius:50%;padding:16px">KE</div>`}
+ <div style="text-align:center"><h2 style="color:#0b2a5b;margin:0">${esc(school.name||"SCHOOL NAME")}</h2><i>"${esc(school.motto||"")}"</i><br>${esc(school.location||"")} • Tel: ${esc(school.phone||"")}<br>${esc(school.schoolEmail||"")}</div>
+ <div style="background:#0b2a5b;color:#fff;padding:12px;border-radius:14px;text-align:center"><b>O-Level<br>Report Card</b><div style="background:#f5b301;color:#000;border-radius:20px;padding:4px;margin-top:7px">${term}</div></div></div>
+ <div style="display:flex;justify-content:space-between;border:1.5px solid #0b2a5b;border-radius:12px;padding:14px;margin:14px 0">
+ <div><b>Student's Name:</b> ${esc(st.name)}<br><br><b>Admission No.:</b> ${esc(st.adm||"-")}<br><b>Class:</b> ${esc(st.cls)} ${esc(st.stream||"")}</div>
+ <div><b>Academic Term:</b> ${term}<br><b>Position:</b> ${pos} / ${clsTotal}</div></div>
+ <div class="tablewrap"><table><tr><th>Subject</th><th>AOI<br>Out of 20</th><th>Exam<br>Out of 80</th><th>Total<br>(/100)</th><th>Grade</th><th>Teacher's Comment</th><th>Initials</th></tr>
+ ${sm.map(m=>`<tr><td style="text-align:left"><b>${esc(m.subject)}</b></td><td>${Number(m.aoi20||0).toFixed(1)}</td><td>${Number(m.exam||0).toFixed(1)}</td><td>${Number(m.score||0).toFixed(1)}</td><td>${esc(m.grade||"")}</td><td style="text-align:left">${comment(Number(m.score||0))}</td><td>${initials(m.teacher)}</td></tr>`).join("")}
+ <tr><td><b>Total</b></td><td><b>${sm.reduce((a,m)=>a+Number(m.aoi20||0),0).toFixed(1)}</b></td><td></td><td><b>${total.toFixed(1)}</b></td><td colspan="3"><b>Subjects done: ${sm.length}</b></td></tr>
+ <tr><td><b>Average</b></td><td colspan="2"><b>${avg.toFixed(1)}%</b></td><td colspan="2"><b>Position: ${pos} / ${clsTotal}</b></td><td colspan="2"><b>Overall: ${avg>=75?"EXCELLENT":avg>=50?"SATISFACTORY":"NEEDS IMPROVEMENT"}</b></td></tr></table></div>
+ <table style="margin-top:18px"><tr><th>Grade Scale</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr><tr><td>Subjects done: ${sm.length}</td><td>100-90</td><td>89-75</td><td>74-65</td><td>64-50</td><td>49-01</td></tr></table>
+ <p>A-Exceptional, B-Outstanding, C-Satisfactory, D-Basic, E-Elementary</p>
+ <p style="border:1px solid #0b2a5b;padding:12px"><b>Class Teacher's Comment</b> &nbsp; <i>${comment(avg)}.</i></p>
+ <p style="border:1px solid #0b2a5b;padding:12px"><b>Headteacher's Comment</b> &nbsp; <i>${avg>=50?"The learner is proficient in most areas of competence but aim higher next time.":"The learner needs more support and effort next term."}</i></p>
+ <p style="display:flex;justify-content:space-between;border:1px solid #0b2a5b;padding:12px"><span><b>Next term begins:</b> ${esc(school.nextTerm||"")}</span><span><b>Date Printed:</b> ${new Date().toLocaleDateString("en-GB")}</span></p>
+ <div style="display:flex;justify-content:space-around;text-align:center;margin:34px 0"><span style="border-top:2px solid #0b2a5b;padding-top:7px;width:200px">Class Teacher</span><span style="border-top:2px solid #0b2a5b;padding-top:7px;width:200px">Head Teacher<br><b>${esc(school.head||"")}</b></span></div>
+ <div style="background:linear-gradient(90deg,#0b2a5b,#123f7d);color:#fff;padding:14px;border-radius:12px"><b style="color:#f5b301">Motto:</b> ${esc(school.motto||"")}<br><b style="color:#f5b301">Vision:</b> ${esc(school.vision||"")}<br><b style="color:#f5b301">Mission:</b> ${esc(school.mission||"")}</div>
+ </div>`;
+};
+})();
+</script>
 </body>
 </html>
