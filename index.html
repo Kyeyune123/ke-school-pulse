@@ -35,6 +35,13 @@ table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid 
 </section>
 <main id="app" class="hide">
 <section id="home" class="page">
+<div class="card" id="schoolSubscriptionCard">
+<h3>KE SchoolPulse Subscription</h3>
+<p class="smalltxt">Choose a package for the coming term. Your request will be reviewed by the platform owner. Access is activated only after payment is confirmed and the owner approves it.</p>
+<div class="grid">
+<div class="stat"><b>UGX 150,000</b>Basic • per term<br><small>Maximum 500 students</small><button class="small" onclick="requestSchoolPlan('Basic')">Request Basic</button></div>
+<div class="stat"><b>UGX 250,000</b>Pro • per term<br><small>Unlimited students</small><button class="small" onclick="requestSchoolPlan('Pro')">Request Pro</button></div>
+</div><p id="schoolPlanStatus" class="smalltxt"></p></div>
 <div class="card"><div class="hero"><h2 id="welcomeSchool">School dashboard</h2><p id="trialInfo">School records at a glance</p></div><div class="grid" style="margin-top:12px">
 <div class="stat"><b id="studentCount">0</b>Students</div><div class="stat"><b id="teacherCount">0</b>Teachers</div><div class="stat"><b id="presentCount">0</b>Present today</div><div class="stat"><b id="absentCount">0</b>Absent today</div></div></div>
 <div class="card"><h3>Class population</h3><div id="classPopulation" class="grid"></div></div>
@@ -46,7 +53,11 @@ table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid 
 <section id="marks" class="page hide"><div class="card"><h3>Bulk marks entry</h3><label>Class</label><select id="marksClass"></select><label>Subject</label><select id="marksSubject"></select><label>Term</label><select id="marksTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select><label>Teacher entering marks</label><select id="marksTeacher"></select><p class="smalltxt">AOI 1, 2 and 3 are each out of 3. AOI is converted to 20 and combined with examination out of 80.</p><div class="markrow" style="font-weight:bold"><span>Student</span><span>AOI1</span><span>AOI2</span><span>AOI3</span><span>Exam</span></div><div id="bulkMarks"></div><button onclick="saveBulkMarks()">Save all marks</button><p id="marksMsg" class="smalltxt"></p></div><div class="card"><h3>Saved marks</h3><label>Filter class</label><select id="savedMarksClass"></select><div id="savedMarksList"></div></div></section>
 <section id="reports" class="page hide"><div class="card noprint"><h3>Student report</h3><label>Class</label><select id="reportClass"></select><label>Student</label><select id="reportStudent"></select><label>Term</label><select id="reportTerm"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select><button onclick="generateReport()">Generate report</button><button class="secondary" onclick="generateClassReports()">Generate whole class</button><button onclick="window.print()">Print / Save PDF</button></div><div id="reportArea" class="card"></div></section>
 <section id="timetable" class="page hide"><div class="card"><h3>Add timetable lesson</h3><select id="ttClass"></select><select id="ttDay"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option></select><input id="ttTime" placeholder="Time e.g. 8:00-8:40 AM"><select id="ttSubject"></select><select id="ttTeacher"></select><button onclick="saveLesson()">Save lesson</button></div><div class="card"><h3>Timetable</h3><select id="ttView" onchange="renderTimetable()"></select><div id="timetableList"></div></div></section>
-<section id="owner" class="page hide"><div class="card"><div class="hero"><h2>KE SchoolPulse Owner Panel</h2><p>Platform administration • authorised owner only</p></div><div class="grid" style="margin-top:12px"><div class="stat"><b id="ownerSchools">0</b>Registered schools</div><div class="stat"><b id="ownerActive">0</b>Active</div><div class="stat"><b id="ownerTrials">0</b>Free trials</div><div class="stat"><b id="ownerRevenue">UGX 0</b>Recorded payments</div></div></div><div class="card"><h3>Subscription settings</h3><label>Standard subscription fee (UGX)</label><input id="defaultFee" type="number" min="0" placeholder="Enter fee"><button onclick="saveDefaultFee()">Save subscription fee</button><p id="ownerMsg" class="smalltxt"></p></div><div class="card"><h3>Registered schools</h3><p class="smalltxt">Review school accounts and manage access. Deleting here archives and blocks the school; it does not erase historical records.</p><input id="ownerSearch" placeholder="Search school name or email" oninput="renderOwnerSchools()"><div id="ownerSchoolList"></div></div></section>
+<section id="owner" class="page hide"><div class="card"><div class="hero"><h2>KE SchoolPulse Owner Panel</h2><p>Platform administration • authorised owner only</p></div><div class="grid" style="margin-top:12px"><div class="stat"><b id="ownerSchools">0</b>Registered schools</div><div class="stat"><b id="ownerActive">0</b>Active</div><div class="stat"><b id="ownerTrials">0</b>Free trials</div><div class="stat"><b id="ownerRevenue">UGX 0</b>Recorded payments</div></div></div><div class="card"><h3>Subscription packages</h3><div class="grid">
+<div class="stat"><b>UGX 150,000</b>Basic / term<br><small>Maximum 500 students</small></div>
+<div class="stat"><b>UGX 250,000</b>Pro / term<br><small>Unlimited students</small></div></div>
+<p class="smalltxt">Subscriptions run for one school term (90 days in the system). Schools may request a plan; you confirm payment and approve activation.</p>
+<p id="ownerMsg" class="smalltxt"></p></div><div class="card"><h3>Registered schools</h3><p class="smalltxt">Review school accounts and manage access. Deleting here archives and blocks the school; it does not erase historical records.</p><input id="ownerSearch" placeholder="Search school name or email" oninput="renderOwnerSchools()"><div id="ownerSchoolList"></div></div></section>
 </main>
 <nav id="navigation" class="hide">
 <button class="active" onclick="showPage('home',this)">🏠<br>Home</button><button onclick="showPage('students',this)">🎓<br>Students</button><button onclick="showPage('teachers',this)">👩‍🏫<br>Teachers</button><button onclick="showPage('attendance',this)">✓<br>Attend</button><button onclick="showPage('marks',this)">✏️<br>Marks</button><button onclick="showPage('reports',this)">📊<br>Reports</button><button onclick="showPage('timetable',this)">🗓️<br>Timetable</button><button id="ownerNav" onclick="openOwnerPanel(this)">⚙️<br>Owner</button>
@@ -82,14 +93,30 @@ async function resetPassword(){if(!$("email").value.trim())return $("loginMsg").
 function logout(){auth.signOut()}
 auth.onAuthStateChanged(async u=>{const logged=!!u;$("loginPanel").classList.toggle("hide",logged);$("app").classList.toggle("hide",!logged);$("navigation").classList.toggle("hide",!logged);if(!u){if(ownerUnsub)ownerUnsub();return}uid=u.uid;userEmail=(u.email||"").trim().toLowerCase();startListeners();if(userEmail===OWNER_EMAIL)startOwnerListener()});
 function startListeners(){
- db.collection("settings").doc(uid).onSnapshot(d=>{school=d.exists?d.data():{};if(!school.status)school.status="active";const fields={schoolName:"name",motto:"motto",location:"location",phone:"phone",schoolEmail:"schoolEmail",headTeacher:"head",nextTerm:"nextTerm",vision:"vision",mission:"mission"};Object.keys(fields).forEach(k=>$(k).value=school[fields[k]]||"");$("schoolHeading").innerText=school.name||"School management • O-Level & A-Level";$("welcomeSchool").innerText=school.name||"School dashboard";updateTrialInfo();if(userEmail===OWNER_EMAIL)startOwnerListener()});
+ db.collection("settings").doc(uid).onSnapshot(d=>{school=d.exists?d.data():{};if(!school.status)school.status="active";const fields={schoolName:"name",motto:"motto",location:"location",phone:"phone",schoolEmail:"schoolEmail",headTeacher:"head",nextTerm:"nextTerm",vision:"vision",mission:"mission"};Object.keys(fields).forEach(k=>$(k).value=school[fields[k]]||"");$("schoolHeading").innerText=school.name||"School management • O-Level & A-Level";$("welcomeSchool").innerText=school.name||"School dashboard";updateTrialInfo();renderSchoolPlanStatus();if(userEmail===OWNER_EMAIL)startOwnerListener()});
  ["students","teachers","marks","attendance","timetable"].forEach(col=>listenCollection(col,v=>{({students:()=>{students=v;renderStudents();renderDashboard();renderAttendance();renderBulkMarks();fillReportStudents()},teachers:()=>{teachers=v;renderTeachers();fillTeacherSelects();renderBulkMarks()},marks:()=>{marks=v;renderSavedMarks();renderBulkMarks()},attendance:()=>{attendance=v;renderAttendance();renderDashboard();renderAttendanceHistory()},timetable:()=>{lessons=v;renderTimetable()}}[col])()}));
 }
 function listenCollection(col,cb){db.collection(col).where("schoolId","==",uid).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),e=>alert("Could not load "+col+": "+e.message))}
-function updateTrialInfo(){const end=Number(school.trialEndsAt||school.expiry||0),days=Math.max(0,Math.ceil((end-Date.now())/86400000));let msg=school.subscriptionStatus==="active"&&school.plan!=="Trial"?"Subscription active":school.status==="blocked"?"Account blocked":school.status==="deactivated"?"Account deactivated":days>0?`Free trial: ${days} day(s) remaining`:"Free trial expired — contact the platform owner";$("trialInfo").innerText=msg;if(school.status==="blocked"||school.status==="deactivated"||school.status==="deleted"||(school.plan==="Trial"&&days===0)){alert(msg+". Please contact KE SchoolPulse administration.");auth.signOut()}}
+function updateTrialInfo(){
+ const end=Number(school.expiry||school.trialEndsAt||0),days=Math.max(0,Math.ceil((end-Date.now())/86400000));
+ const paidPlan=school.subscriptionStatus==="active"&&["Basic","Pro"].includes(school.plan);
+ let msg=paidPlan&&days>0?`${school.plan} subscription active • ${days} day(s) remaining`:school.status==="blocked"?"Account blocked":school.status==="deactivated"?"Account deactivated":school.plan==="Trial"&&days>0?`Free trial: ${days} day(s) remaining`:"Subscription expired — contact the platform owner";
+ $("trialInfo").innerText=msg;
+ if(school.status==="blocked"||school.status==="deactivated"||school.status==="deleted"||(school.plan==="Trial"&&days===0)||(paidPlan&&days===0)){
+  alert(msg+". Please contact KE SchoolPulse administration.");auth.signOut();
+ }
+}
 async function saveSchool(){try{await db.collection("settings").doc(uid).set({...school,name:$("schoolName").value.trim(),motto:$("motto").value.trim(),location:$("location").value.trim(),phone:$("phone").value.trim(),schoolEmail:$("schoolEmail").value.trim(),head:$("headTeacher").value.trim(),nextTerm:$("nextTerm").value,vision:$("vision").value.trim(),mission:$("mission").value.trim()},{merge:true});$("schoolMsg").innerText="School details saved."}catch(e){$("schoolMsg").innerText=e.message}}
 function renderDashboard(){$("studentCount").innerText=students.length;$("teacherCount").innerText=teachers.length;const today=new Date().toISOString().slice(0,10),a=attendance.filter(x=>x.date===today);$("presentCount").innerText=a.filter(x=>["Present","Late"].includes(x.status)).length;$("absentCount").innerText=a.filter(x=>x.status==="Absent").length;$("classPopulation").innerHTML=CLASSES.map(c=>`<div class="stat"><b>${students.filter(s=>s.cls===c).length}</b>${c}</div>`).join("")}
-async function saveStudent(){const name=$("studentName").value.trim(),adm=$("admission").value.trim(),cls=$("studentClass").value;if(!name)return alert("Enter the student's name.");const d={schoolId:uid,name,adm,cls,stream:$("stream").value.trim(),combo:$("combination").value.trim(),updatedAt:Date.now()};try{if(editStudentId)await db.collection("students").doc(editStudentId).update(d);else await db.collection("students").add({...d,createdAt:Date.now()});cancelStudentEdit()}catch(e){alert("Student save failed: "+e.message)}}
+async function saveStudent(){
+const name=$("studentName").value.trim(),adm=$("admission").value.trim(),cls=$("studentClass").value;
+if(!name)return alert("Enter the student's name.");
+if(!editStudentId && school.plan==="Basic" && school.subscriptionStatus==="active" && students.length>=500)
+ return alert("Your Basic subscription allows a maximum of 500 students. Request an upgrade to Pro from the dashboard to add more students.");
+const d={schoolId:uid,name,adm,cls,stream:$("stream").value.trim(),combo:$("combination").value.trim(),updatedAt:Date.now()};
+try{if(editStudentId)await db.collection("students").doc(editStudentId).update(d);else await db.collection("students").add({...d,createdAt:Date.now()});cancelStudentEdit()}
+catch(e){alert("Student save failed: "+e.message)}
+}
 function editStudent(id){const s=students.find(x=>x.id===id);if(!s)return;editStudentId=id;$("studentName").value=s.name||"";$("admission").value=s.adm||"";$("studentClass").value=s.cls||"S1";$("stream").value=s.stream||"";$("combination").value=s.combo||"";$("studentFormHeading").innerText="Edit student";$("studentSave").innerText="Save changes";$("studentCancel").classList.remove("hide")}
 function cancelStudentEdit(){editStudentId="";["studentName","admission","stream","combination"].forEach(x=>$(x).value="");$("studentFormHeading").innerText="Add student";$("studentSave").innerText="Add student";$("studentCancel").classList.add("hide")}
 function chooseStudentClass(c){selectedStudentClass=c;document.querySelectorAll("#studentClassButtons button").forEach(b=>b.classList.toggle("active",b.dataset.class===c));renderStudents()}
@@ -119,14 +146,117 @@ async function saveLesson(){const t=teachers.find(x=>x.id===$("ttTeacher").value
 function renderTimetable(){const cls=$("ttView").value,days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],list=lessons.filter(l=>l.cls===cls);$("timetableList").innerHTML=days.map(day=>{const a=list.filter(l=>l.day===day);return a.length?`<h3>${day}</h3>`+a.map(l=>`<div class="item"><span><b>${esc(l.time)}</b> • ${esc(l.subject)}<br><small class="smalltxt">${esc(l.teacher||"")}</small></span><button class="small danger" onclick="deleteRecord('timetable','${l.id}')">Delete</button></div>`).join(""):""}).join("")||"<p>No lessons recorded.</p>"}
 
 /* OWNER PANEL: owner email is checked in the interface; Firestore security rules must also enforce owner permissions. */
-function startOwnerListener(){if(ownerUnsub)return;ownerUnsub=db.collection("settings").onSnapshot(s=>{ownerSchools=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.email!==OWNER_EMAIL);renderOwnerSchools()},e=>$("ownerMsg").innerText="Owner access error: "+e.message);db.collection("platform").doc("settings").onSnapshot(d=>{defaultFee=Number(d.data()?.defaultFee||0);$("defaultFee").value=defaultFee})}
-function renderOwnerSchools(){if(userEmail!==OWNER_EMAIL)return;const q=($("ownerSearch")?.value||"").toLowerCase(),list=ownerSchools.filter(s=>(s.name||"").toLowerCase().includes(q)||(s.email||"").toLowerCase().includes(q));const active=ownerSchools.filter(s=>(s.status||"active")==="active").length,trials=ownerSchools.filter(s=>s.subscriptionStatus==="trial"&&Number(s.trialEndsAt||s.expiry||0)>Date.now()).length,revenue=ownerSchools.reduce((a,s)=>a+Number(s.amountPaid||s.totalPaid||0),0);$("ownerSchools").innerText=ownerSchools.length;$("ownerActive").innerText=active;$("ownerTrials").innerText=trials;$("ownerRevenue").innerText="UGX "+revenue.toLocaleString();$("ownerSchoolList").innerHTML=list.map(s=>{const end=Number(s.trialEndsAt||s.expiry||0),days=Math.max(0,Math.ceil((end-Date.now())/86400000)),status=s.status||"active",sub=s.subscriptionStatus||s.plan||"Trial";return `<div class="item" style="display:block"><b>${esc(s.name||"Unnamed school")}</b><br><small class="smalltxt">${esc(s.email||"No email")} • Registered ${s.createdAt?new Date(s.createdAt).toLocaleDateString():"date unavailable"}</small><p><span class="pill ${status==="active"?"good":status==="blocked"?"bad":"warn"}">${esc(status)}</span> <span class="pill">${esc(sub)}</span></p><small class="smalltxt">Trial ${days>0?days+" days remaining": "expired"} • Fee UGX ${Number(s.fee||defaultFee).toLocaleString()} • Paid UGX ${Number(s.amountPaid||s.totalPaid||0).toLocaleString()}</small><div class="row"><button class="small success" onclick="ownerSetStatus('${s.id}','active')">Activate</button><button class="small secondary" onclick="ownerSetStatus('${s.id}','deactivated')">Deactivate</button></div><div class="row"><button class="small danger" onclick="ownerSetStatus('${s.id}','blocked')">Block</button><button class="small danger" onclick="ownerDeleteSchool('${s.id}','${esc(s.name||"school")}')">Delete / archive</button></div><div class="row"><button class="small secondary" onclick="ownerSetSubscription('${s.id}','active')">Mark paid / subscribe</button><button class="small secondary" onclick="ownerSetSubscription('${s.id}','trial')">Return to trial</button></div><label>Set school fee (UGX)</label><div class="row"><input id="fee_${s.id}" type="number" min="0" value="${Number(s.fee||defaultFee)}"><button class="small" onclick="ownerSetFee('${s.id}')">Save fee</button></div><label>Record payment (UGX)</label><div class="row"><input id="pay_${s.id}" type="number" min="0" placeholder="Amount received"><button class="small" onclick="ownerRecordPayment('${s.id}')">Record</button></div></div>`}).join("")||"<p>No registered schools found.</p>"}
-async function ownerSetStatus(id,status){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");if(!confirm("Change school status to "+status+"?"))return;try{await db.collection("settings").doc(id).set({status,updatedAt:Date.now()},{merge:true});$("ownerMsg").innerText="School status updated."}catch(e){$("ownerMsg").innerText="Could not update status: "+e.message}}
-async function ownerDeleteSchool(id,name){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");if(!confirm("Archive and block "+name+"? This prevents school access but preserves records. Continue?"))return;try{await db.collection("settings").doc(id).set({status:"deleted",archived:true,archivedAt:Date.now(),updatedAt:Date.now()},{merge:true});$("ownerMsg").innerText="School archived and blocked. Historical records retained."}catch(e){$("ownerMsg").innerText=e.message}}
-async function ownerSetSubscription(id,status){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");try{const now=Date.now(),d=status==="active"?{subscriptionStatus:"active",plan:"Paid",status:"active",subscribedAt:now,expiry:now+365*86400000}:{subscriptionStatus:"trial",plan:"Trial",trialStartedAt:now,trialEndsAt:now+14*86400000,expiry:now+14*86400000,status:"active"};await db.collection("settings").doc(id).set({...d,updatedAt:now},{merge:true});$("ownerMsg").innerText="Subscription updated."}catch(e){$("ownerMsg").innerText=e.message}}
-async function ownerSetFee(id){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");const fee=Number($("fee_"+id).value);if(!Number.isFinite(fee)||fee<0)return alert("Enter a valid fee.");try{await db.collection("settings").doc(id).set({fee,updatedAt:Date.now()},{merge:true});$("ownerMsg").innerText="School fee saved."}catch(e){$("ownerMsg").innerText=e.message}}
-async function ownerRecordPayment(id){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");const amount=Number($("pay_"+id).value);if(!Number.isFinite(amount)||amount<=0)return alert("Enter a valid payment amount.");try{const ref=db.collection("settings").doc(id),d=ownerSchools.find(s=>s.id===id)||{},total=Number(d.amountPaid||d.totalPaid||0)+amount;await ref.set({amountPaid:total,totalPaid:total,paymentStatus:"paid",lastPaymentAt:Date.now(),updatedAt:Date.now()},{merge:true});await db.collection("platformPayments").add({schoolId:id,schoolName:d.name||"",amount,currency:"UGX",recordedBy:userEmail,createdAt:Date.now()});$("ownerMsg").innerText="Payment recorded. Confirm actual receipt before recording payments."}catch(e){$("ownerMsg").innerText="Payment record failed: "+e.message}}
-async function saveDefaultFee(){if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");const fee=Number($("defaultFee").value);if(!Number.isFinite(fee)||fee<0)return alert("Enter a valid fee.");try{await db.collection("platform").doc("settings").set({defaultFee:fee,updatedAt:Date.now()},{merge:true});defaultFee=fee;$("ownerMsg").innerText="Default subscription fee saved."}catch(e){$("ownerMsg").innerText="Could not save fee: "+e.message}}
+const PLAN_FEES={Basic:150000,Pro:250000},TERM_MS=90*86400000;
+function startOwnerListener(){
+ if(ownerUnsub)return;
+ ownerUnsub=db.collection("settings").onSnapshot(s=>{
+  ownerSchools=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.email!==OWNER_EMAIL);
+  renderOwnerSchools();
+ },e=>$("ownerMsg").innerText="Owner access error: "+e.message);
+}
+function renderSchoolPlanStatus(){
+ const el=$("schoolPlanStatus"); if(!el)return;
+ const request=school.planRequest||"",state=school.planRequestStatus||"",plan=school.plan||"Trial";
+ let msg=`Current plan: ${plan}. `;
+ if(school.subscriptionStatus==="active" && plan!=="Trial")
+  msg+=`Active until ${school.expiry?new Date(Number(school.expiry)).toLocaleDateString():"end of term"}.`;
+ else if(state==="pending")
+  msg=`${request} plan request submitted. Awaiting payment confirmation and owner approval.`;
+ else if(state==="rejected")
+  msg=`Your ${request} request was not approved. Contact the platform owner.`;
+ else if(plan==="Trial")msg+="You are currently on the free trial.";
+ el.innerText=msg;
+}
+async function requestSchoolPlan(plan){
+ if(!["Basic","Pro"].includes(plan)||!uid)return;
+ const fee=PLAN_FEES[plan];
+ if(!confirm(`Request the ${plan} plan for UGX ${fee.toLocaleString()} per term? It activates only after payment is confirmed and approved by the owner.`))return;
+ try{
+  await db.collection("settings").doc(uid).set({planRequest:plan,planRequestFee:fee,planRequestStatus:"pending",planRequestedAt:Date.now(),paymentStatus:"unpaid",updatedAt:Date.now()},{merge:true});
+  $("schoolPlanStatus").innerText=`${plan} request submitted. Awaiting payment confirmation and owner approval.`;
+ }catch(e){alert("Could not submit plan request: "+e.message)}
+}
+function renderOwnerSchools(){
+ if(userEmail!==OWNER_EMAIL)return;
+ const q=($("ownerSearch")?.value||"").toLowerCase();
+ const list=ownerSchools.filter(s=>(s.name||"").toLowerCase().includes(q)||(s.email||"").toLowerCase().includes(q));
+ const active=ownerSchools.filter(s=>(s.status||"active")==="active").length;
+ const trials=ownerSchools.filter(s=>s.subscriptionStatus==="trial"&&Number(s.trialEndsAt||s.expiry||0)>Date.now()).length;
+ const revenue=ownerSchools.reduce((a,s)=>a+Number(s.amountPaid||s.totalPaid||0),0);
+ $("ownerSchools").innerText=ownerSchools.length;$("ownerActive").innerText=active;$("ownerTrials").innerText=trials;$("ownerRevenue").innerText="UGX "+revenue.toLocaleString();
+ $("ownerSchoolList").innerHTML=list.map(s=>{
+  const status=s.status||"active",plan=s.plan||"Trial",fee=PLAN_FEES[plan]||Number(s.fee||0),request=s.planRequest||"",pending=request&&s.planRequestStatus==="pending",paid=Number(s.amountPaid||s.totalPaid||0);
+  return `<div class="item" style="display:block"><b>${esc(s.name||"Unnamed school")}</b><br>
+  <small class="smalltxt">${esc(s.email||"No email")} • Registered ${s.createdAt?new Date(s.createdAt).toLocaleDateString():"date unavailable"}</small>
+  <p><span class="pill ${status==="active"?"good":status==="blocked"||status==="deleted"?"bad":"warn"}">${esc(status)}</span> <span class="pill">${esc(plan)}</span> <span class="pill">${esc(s.paymentStatus||"unpaid")}</span></p>
+  <small class="smalltxt">Fee: UGX ${fee.toLocaleString()} / term • Paid: UGX ${paid.toLocaleString()} • Ends: ${s.expiry?new Date(Number(s.expiry)).toLocaleDateString():"Not activated"}</small>
+  ${pending?`<div class="notice" style="margin-top:9px"><b>Plan request: ${esc(request)}</b><br>Expected payment: UGX ${Number(s.planRequestFee||PLAN_FEES[request]||0).toLocaleString()}<br><small>Verify receipt before approving.</small></div><div class="row"><button class="small success" onclick="ownerApprovePlan('${s.id}','${request}')">Approve ${request}</button><button class="small danger" onclick="ownerRejectPlan('${s.id}')">Reject request</button></div>`:""}
+  <div class="row"><button class="small success" onclick="ownerSetStatus('${s.id}','active')">Activate access</button><button class="small secondary" onclick="ownerSetStatus('${s.id}','deactivated')">Deactivate</button></div>
+  <div class="row"><button class="small danger" onclick="ownerSetStatus('${s.id}','blocked')">Block</button><button class="small danger" onclick="ownerDeleteSchool('${s.id}','${esc(s.name||"school")}')">Delete / archive</button></div>
+  <label>Record payment received (UGX)</label><div class="row"><input id="pay_${s.id}" type="number" min="1" placeholder="Amount received"><button class="small" onclick="ownerRecordPayment('${s.id}')">Record payment</button></div>
+  <small class="smalltxt">Recording payment alone does not activate a subscription.</small>
+  <div class="row"><button class="small secondary" onclick="ownerSetPlan('${s.id}','Basic')">Assign Basic</button><button class="small secondary" onclick="ownerSetPlan('${s.id}','Pro')">Assign Pro</button></div>
+  <button class="small secondary" onclick="ownerSetPlan('${s.id}','Trial')">Return to 14-day trial</button></div>`;
+ }).join("")||"<p>No registered schools found.</p>";
+}
+async function ownerSetStatus(id,status){
+ if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");
+ if(!confirm("Change school status to "+status+"?"))return;
+ try{await db.collection("settings").doc(id).set({status,updatedAt:Date.now()},{merge:true});$("ownerMsg").innerText="School status updated."}
+ catch(e){$("ownerMsg").innerText="Could not update status: "+e.message}
+}
+async function ownerDeleteSchool(id,name){
+ if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");
+ if(!confirm("Archive and block "+name+"? This prevents school access but preserves records. Continue?"))return;
+ try{await db.collection("settings").doc(id).set({status:"deleted",archived:true,archivedAt:Date.now(),updatedAt:Date.now()},{merge:true});$("ownerMsg").innerText="School archived and blocked. Historical records retained."}
+ catch(e){$("ownerMsg").innerText=e.message}
+}
+async function ownerRecordPayment(id){
+ if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");
+ const amount=Number($("pay_"+id).value);
+ if(!Number.isFinite(amount)||amount<=0)return alert("Enter a valid payment amount.");
+ try{
+  const ref=db.collection("settings").doc(id),d=ownerSchools.find(s=>s.id===id)||{},total=Number(d.amountPaid||d.totalPaid||0)+amount;
+  await ref.set({amountPaid:total,totalPaid:total,paymentStatus:"paid",lastPaymentAt:Date.now(),updatedAt:Date.now()},{merge:true});
+  await db.collection("platformPayments").add({schoolId:id,schoolName:d.name||"",amount,currency:"UGX",recordedBy:userEmail,createdAt:Date.now()});
+  $("ownerMsg").innerText="Payment recorded. Subscription remains inactive until you approve a plan.";
+ }catch(e){$("ownerMsg").innerText="Payment record failed: "+e.message}
+}
+async function ownerApprovePlan(id,plan){
+ if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");
+ const s=ownerSchools.find(x=>x.id===id),fee=PLAN_FEES[plan];
+ if(!s||!fee)return alert("Invalid school or plan.");
+ if(Number(s.amountPaid||s.totalPaid||0)<fee)return alert(`Recorded payments are below the ${plan} fee of UGX ${fee.toLocaleString()}. Record and verify the full payment first.`);
+ if(!confirm(`Approve ${plan} for ${s.name||"this school"} for one term?`))return;
+ const now=Date.now();
+ try{
+  await db.collection("settings").doc(id).set({plan,fee,subscriptionStatus:"active",paymentStatus:"paid",status:"active",subscribedAt:now,expiry:now+TERM_MS,planRequestStatus:"approved",approvedAt:now,approvedBy:userEmail,updatedAt:now},{merge:true});
+  $("ownerMsg").innerText=plan+" subscription approved for one term.";
+ }catch(e){$("ownerMsg").innerText="Approval failed: "+e.message}
+}
+async function ownerRejectPlan(id){
+ if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");
+ if(!confirm("Reject this school's subscription request?"))return;
+ try{await db.collection("settings").doc(id).set({planRequestStatus:"rejected",rejectedAt:Date.now(),updatedAt:Date.now()},{merge:true});$("ownerMsg").innerText="Subscription request rejected."}
+ catch(e){$("ownerMsg").innerText=e.message}
+}
+async function ownerSetPlan(id,plan){
+ if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");
+ if(plan==="Trial"){
+  if(!confirm("Return this school to a fresh 14-day trial?"))return;
+  const now=Date.now();
+  try{await db.collection("settings").doc(id).set({plan:"Trial",fee:0,subscriptionStatus:"trial",paymentStatus:"unpaid",status:"active",trialStartedAt:now,trialEndsAt:now+14*86400000,expiry:now+14*86400000,planRequestStatus:"",updatedAt:now},{merge:true});$("ownerMsg").innerText="14-day trial restored."}
+  catch(e){$("ownerMsg").innerText=e.message}
+  return;
+ }
+ const s=ownerSchools.find(x=>x.id===id),fee=PLAN_FEES[plan];
+ if(!s||!fee)return alert("Invalid plan.");
+ if(Number(s.amountPaid||s.totalPaid||0)<fee)return alert("Record and verify the full plan payment before assigning this subscription.");
+ if(!confirm(`Assign ${plan} to ${s.name||"this school"} for one term?`))return;
+ const now=Date.now();
+ try{await db.collection("settings").doc(id).set({plan,fee,subscriptionStatus:"active",paymentStatus:"paid",status:"active",subscribedAt:now,expiry:now+TERM_MS,approvedAt:now,approvedBy:userEmail,updatedAt:now},{merge:true});$("ownerMsg").innerText=plan+" subscription assigned for one term."}
+ catch(e){$("ownerMsg").innerText=e.message}
+}
  /* KE SCHOOLPULSE – REPORT AND MARKS UPDATE */
 
 function refreshSchoolBadge(){
@@ -507,41 +637,6 @@ document.getElementById("marksMsg").innerText=count+" mark records saved ✅";
 }catch(e){document.getElementById("marksMsg").innerText="Save failed: "+e.message}
 };
 </script>
- <script>
-/* RESTORE PLAN ONLY: Trial / Basic / Pro / Subscribe */
-async function ownerSetPlan(id,plan,fee){
- if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");
- const now=Date.now();
- const d=plan==="Trial"
-  ?{plan:"Trial",subscriptionStatus:"trial",status:"active",fee:0,trialStartedAt:now,trialEndsAt:now+14*86400000,expiry:now+14*86400000}
-  :{plan:plan,subscriptionStatus:"active",status:"active",fee:fee,subscribedAt:now,expiry:now+30*86400000};
- try{
-  await db.collection("settings").doc(id).set({...d,updatedAt:now},{merge:true});
-  $("ownerMsg").innerText=plan+" plan restored for this school.";
- }catch(e){$("ownerMsg").innerText=e.message}
-}
-function restorePlanButtons(){
-document.querySelectorAll("button").forEach(btn=>{if(!btn.textContent.includes("Mark paid"))return;const item=btn.parentElement.parentElement||btn.parentElement;
-  if(item.querySelector(".planRestore"))return;
-  const feeInput=item.querySelector("input");
-  if(!feeInput)return;
-  const id=(item.querySelector("button[onclick]")?.getAttribute("onclick").match(/'([^']+)'/)||[])[1];if(!id)return;
-  const div=document.createElement("div");
-  div.className="planRestore";
-  div.innerHTML=`
-   <div class="row">
-    <button class="small secondary" onclick="ownerSetPlan('${id}','Trial',0)">Trial 14d</button>
-    <button class="small secondary" onclick="ownerSetPlan('${id}','Basic',150000)">Basic 150,000</button>
-    <button class="small secondary" onclick="ownerSetPlan('${id}','Pro',250000)">Pro 250,000</button>
-   </div>
-   <button onclick="ownerSetSubscription('${id}','active')">Subscribe</button>`;
- `;
- item.appendChild(div);
- });
-}
-new MutationObserver(restorePlanButtons)
- .observe(document.getElementById("ownerSchoolList"),{childList:true,subtree:true});
-restorePlanButtons();
-</script>
+
 </body>
 </html>
