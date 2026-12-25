@@ -507,5 +507,41 @@ document.getElementById("marksMsg").innerText=count+" mark records saved ✅";
 }catch(e){document.getElementById("marksMsg").innerText="Save failed: "+e.message}
 };
 </script>
+ <script>
+/* RESTORE PLAN ONLY: Trial / Basic / Pro / Subscribe */
+async function ownerSetPlan(id,plan,fee){
+ if(userEmail!==OWNER_EMAIL)return alert("Not authorised.");
+ const now=Date.now();
+ const d=plan==="Trial"
+  ?{plan:"Trial",subscriptionStatus:"trial",status:"active",fee:0,trialStartedAt:now,trialEndsAt:now+14*86400000,expiry:now+14*86400000}
+  :{plan:plan,subscriptionStatus:"active",status:"active",fee:fee,subscribedAt:now,expiry:now+30*86400000};
+ try{
+  await db.collection("settings").doc(id).set({...d,updatedAt:now},{merge:true});
+  $("ownerMsg").innerText=plan+" plan restored for this school.";
+ }catch(e){$("ownerMsg").innerText=e.message}
+}
+function restorePlanButtons(){
+ document.querySelectorAll("#ownerSchoolList .item").forEach(item=>{
+  if(item.querySelector(".planRestore"))return;
+  const feeInput=item.querySelector('[id^="fee_"]');
+  if(!feeInput)return;
+  const id=feeInput.id.slice(4);
+  const div=document.createElement("div");
+  div.className="planRestore";
+  div.innerHTML=`
+   <div class="row">
+    <button class="small secondary" onclick="ownerSetPlan('${id}','Trial',0)">Trial 14d</button>
+    <button class="small secondary" onclick="ownerSetPlan('${id}','Basic',150000)">Basic 150,000</button>
+    <button class="small secondary" onclick="ownerSetPlan('${id}','Pro',250000)">Pro 250,000</button>
+   </div>
+   <button onclick="ownerSetSubscription('${id}','active')">Subscribe</button>`;
+ `;
+ item.appendChild(div);
+ });
+}
+new MutationObserver(restorePlanButtons)
+ .observe(document.getElementById("ownerSchoolList"),{childList:true,subtree:true});
+restorePlanButtons();
+</script>
 </body>
 </html>
