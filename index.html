@@ -521,7 +521,7 @@ async function ownerSetPlan(id,plan,fee){
  }catch(e){$("ownerMsg").innerText=e.message}
 }
 function restorePlanButtons(){
- document.querySelectorAll("#ownerSchoolList .item").forEach(item=>{
+ document.querySelectorAll("#ownerSchoolList > div").forEach(item=>{
   if(item.querySelector(".planRestore"))return;
   const feeInput=item.querySelector('[id^="fee_"]');
   if(!feeInput)return;
