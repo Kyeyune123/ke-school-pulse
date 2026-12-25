@@ -523,9 +523,9 @@ async function ownerSetPlan(id,plan,fee){
 function restorePlanButtons(){
  document.querySelectorAll("#ownerSchoolList > div").forEach(item=>{
   if(item.querySelector(".planRestore"))return;
-  const feeInput=item.querySelector('[id^="fee_"]');
+  const feeInput=item.querySelector("input");
   if(!feeInput)return;
-  const id=feeInput.id.slice(4);
+  const id=(item.querySelector("button[onclick]")?.getAttribute("onclick").match(/'([^']+)'/)||[])[1];if(!id)return;
   const div=document.createElement("div");
   div.className="planRestore";
   div.innerHTML=`
