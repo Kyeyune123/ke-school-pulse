@@ -208,7 +208,23 @@ function editStudent(id){const s=students.find(x=>x.id===id);if(!s)return;editSt
 function cancelStudentEdit(){editStudentId="";["studentName","admission","stream","combination"].forEach(x=>$(x).value="");$("studentFormHeading").innerText="Add student";$("studentSave").innerText="Add student";$("studentCancel").classList.add("hide")}
 function chooseStudentClass(c){selectedStudentClass=c;document.querySelectorAll("#studentClassButtons button").forEach(b=>b.classList.toggle("active",b.dataset.class===c));renderStudents()}
 function renderStudents(){const list=students.filter(s=>s.cls===selectedStudentClass).sort((a,b)=>(a.name||"").localeCompare(b.name||""));$("studentClassTitle").innerText=selectedStudentClass+" • "+list.length+" students";$("studentList").innerHTML=list.map(s=>`<div class="item"><span><b>${esc(s.name)}</b><br><small class="smalltxt">${esc(s.adm||"")} ${esc(s.stream||"")} ${esc(s.combo||"")}</small></span><span><button class="small secondary" onclick="editStudent('${s.id}')">Edit</button><button class="small danger" onclick="deleteRecord('students','${s.id}')">Delete</button></span></div>`).join("")||"<p>No students in this class.</p>"}
-async function deleteRecord(col,id){if(!confirm("Delete this record?"))return;try{await db.collection(col).doc(id).delete()}catch(e){alert(e.message)}}
+async function deleteRecord(col,id){
+ if(!confirm("Delete this record? This action cannot be undone."))return;
+ try{
+  if(col==="teachers"){
+   const teacher=teachers.find(t=>t.id===id);
+   if(!teacher)return alert("Teacher record was not found. Refresh and try again.");
+   const batch=db.batch();
+   batch.delete(db.collection("teachers").doc(id));
+   if(teacher.authUid)batch.delete(db.collection("teacherProfiles").doc(teacher.authUid));
+   await batch.commit();
+   if(editTeacherId===id)cancelTeacherEdit();
+   alert("Teacher record and teacher access profile removed. The Firebase Authentication account itself must be disabled/deleted securely using a trusted server-side Firebase Admin function.");
+   return;
+  }
+  await db.collection(col).doc(id).delete();
+ }catch(e){alert("Delete failed: "+e.message)}
+}
 function selectedTeacherClasses(){return [...document.querySelectorAll("#teacherClassChecks button.active")].map(b=>b.dataset.class)}
 function makeTempPassword(){const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$";let out="";for(let i=0;i<12;i++)out+=chars[Math.floor(Math.random()*chars.length)];return out+"9@";}
 async function saveTeacher(){
