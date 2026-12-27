@@ -83,7 +83,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid 
 const firebaseConfig={apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();const $=id=>document.getElementById(id);
 const OWNER_EMAIL="kyeyuneedwin93@gmail.com",CLASSES=["S1","S2","S3","S4","S5","S6"],SUBJECTS=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition","General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal"];
-let uid="",userEmail="",school={},students=[],teachers=[],marks=[],attendance=[],lessons=[],curriculumPlans=[],ownerSchools=[],editStudentId="",editTeacherId="",selectedStudentClass="S1",defaultFee=0,ownerUnsub=null,teacherMode=false,teacherProfile=null,pendingStudentImport=[];
+let uid="",userEmail="",school={},students=[],teachers=[],marks=[],attendance=[],lessons=[],curriculumPlans=[],ownerSchools=[],editStudentId="",editTeacherId="",selectedStudentClass="S1",defaultFee=0,ownerUnsub=null,teacherMode=false,teacherProfile=null,teacherProfileUnsub=null,teacherDataUnsubs=[],pendingStudentImport=[];
 const teacherCreatorApp=firebase.apps.find(a=>a.name==="teacherCreator")||firebase.initializeApp(firebaseConfig,"teacherCreator");const teacherCreatorAuth=teacherCreatorApp.auth();
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function fillClassSelect(id){$(id).innerHTML=CLASSES.map(c=>`<option>${c}</option>`).join("")}function fillSubjectSelect(id){$(id).innerHTML=SUBJECTS.map(s=>`<option>${esc(s)}</option>`).join("")}
@@ -121,7 +121,7 @@ async function changeTeacherPassword(){
 async function signup(){try{const c=await auth.createUserWithEmailAndPassword($("email").value.trim(),$("password").value);const now=Date.now();await db.collection("settings").doc(c.user.uid).set({name:"New School",email:c.user.email,plan:"Trial",trialStartedAt:now,trialEndsAt:now+14*86400000,expiry:now+14*86400000,status:"active",subscriptionStatus:"trial",created:now,createdAt:now,fee:0,paymentStatus:"unpaid"}); }catch(e){$("loginMsg").innerText=e.message}}
 async function resetPassword(){if(!$("email").value.trim())return $("loginMsg").innerText="Enter your email first.";try{await auth.sendPasswordResetEmail($("email").value.trim());$("loginMsg").innerText="Password reset email sent."}catch(e){$("loginMsg").innerText=e.message}}
 function logout(){auth.signOut()}
-auth.onAuthStateChanged(async u=>{const logged=!!u;$("headerLogout").classList.toggle("hide",!logged);$("loginPanel").classList.toggle("hide",logged);$("teacherPasswordPanel").classList.add("hide");$("app").classList.toggle("hide",!logged);$("navigation").classList.toggle("hide",!logged);if(!u){if(ownerUnsub){ownerUnsub();ownerUnsub=null;}teacherMode=false;teacherProfile=null;return;}userEmail=(u.email||"").trim().toLowerCase();try{const tp=await db.collection("teacherProfiles").doc(u.uid).get();if(tp.exists){teacherProfile={uid:u.uid,...tp.data()};if(teacherProfile.role==="teacher"&&(teacherProfile.accessRevoked===true||String(teacherProfile.status||"Active").toLowerCase()!=="active"))throw new Error("This teacher account is inactive or has been removed. Contact the school administrator.");teacherMode=true;uid=teacherProfile.schoolId;if(!uid)throw new Error("Teacher profile is missing its school link.");if(teacherProfile.mustChangePassword!==false){$("app").classList.add("hide");$("navigation").classList.add("hide");$("teacherPasswordPanel").classList.remove("hide");return;}applyTeacherAccess();}else{teacherMode=false;teacherProfile=null;uid=u.uid;applySchoolAccess();}startListeners();if(!teacherMode&&userEmail===OWNER_EMAIL)startOwnerListener();}catch(e){alert("Could not load account profile: "+e.message);await auth.signOut();}});
+auth.onAuthStateChanged(async u=>{const logged=!!u;$("headerLogout").classList.toggle("hide",!logged);$("loginPanel").classList.toggle("hide",logged);$("teacherPasswordPanel").classList.add("hide");$("app").classList.toggle("hide",!logged);$("navigation").classList.toggle("hide",!logged);if(!u){if(ownerUnsub){ownerUnsub();ownerUnsub=null;}if(teacherProfileUnsub){teacherProfileUnsub();teacherProfileUnsub=null;}teacherDataUnsubs.forEach(fn=>{try{fn()}catch(_){}});teacherDataUnsubs=[];teacherMode=false;teacherProfile=null;return;}userEmail=(u.email||"").trim().toLowerCase();try{const tp=await db.collection("teacherProfiles").doc(u.uid).get();if(tp.exists){teacherProfile={uid:u.uid,...tp.data()};if(teacherProfile.role==="teacher"&&(teacherProfile.accessRevoked===true||String(teacherProfile.status||"Active").toLowerCase()!=="active"))throw new Error("This teacher account is inactive or has been removed. Contact the school administrator.");teacherMode=true;uid=teacherProfile.schoolId;if(!uid)throw new Error("Teacher profile is missing its school link.");if(teacherProfile.mustChangePassword!==false){$("app").classList.add("hide");$("navigation").classList.add("hide");$("teacherPasswordPanel").classList.remove("hide");return;}applyTeacherAccess();}else{teacherMode=false;teacherProfile=null;uid=u.uid;applySchoolAccess();}startListeners();if(!teacherMode&&userEmail===OWNER_EMAIL)startOwnerListener();}catch(e){alert("Could not load account profile: "+e.message);await auth.signOut();}});
 function applySchoolAccess(){["navHome","navStudents","navTeachers","navAttendance","navMarks","navReports","navTimetable","ownerNav"].forEach(id=>$(id).classList.remove("hide"));}
 function applyTeacherAccess(){
  ["navHome","navMarks","navTimetable"].forEach(id=>$(id).classList.remove("hide"));
@@ -140,17 +140,33 @@ function applyTeacherAccess(){
 function startListeners(){
  db.collection("settings").doc(uid).onSnapshot(d=>{school=d.exists?d.data():{};if(!school.status)school.status="active";const fields={schoolName:"name",motto:"motto",location:"location",phone:"phone",schoolEmail:"schoolEmail",headTeacher:"head",nextTerm:"nextTerm",vision:"vision",mission:"mission"};Object.keys(fields).forEach(k=>$(k).value=school[fields[k]]||"");$("schoolHeading").innerText=school.name||"School management • O-Level & A-Level";$("welcomeSchool").innerText=teacherMode?"Teacher dashboard • "+(teacherProfile.name||userEmail):(school.name||"School dashboard");if(!teacherMode){updateTrialInfo();renderSchoolPlanStatus();if(userEmail===OWNER_EMAIL)startOwnerListener();}},e=>alert("Could not load school settings: "+e.message));
  if(teacherMode&&teacherProfile){
-  const classes=(teacherProfile.classes||[]).slice(0,10),subject=teacherProfile.subject;
-  if(!classes.length||!subject){alert("Your teacher profile has no assigned classes or subject. Contact the school administrator.");return;}
-  db.collection("students").where("schoolId","==",uid).where("cls","in",classes).onSnapshot(s=>{students=s.docs.map(d=>({id:d.id,...d.data()}));renderBulkMarks();},e=>alert("Could not load your assigned class lists: "+e.message));
-  db.collection("marks").where("schoolId","==",uid).where("subject","==",subject).where("cls","in",classes).onSnapshot(s=>{marks=s.docs.map(d=>({id:d.id,...d.data()}));renderSavedMarks();renderBulkMarks();},e=>alert("Could not load your subject marks: "+e.message));
-  db.collection("timetable").where("schoolId","==",uid).where("teacherId","==",teacherProfile.teacherId).where("cls","in",classes).onSnapshot(s=>{lessons=s.docs.map(d=>({id:d.id,...d.data()}));renderTimetable();},e=>alert("Could not load your timetable: "+e.message));
-   db.collection("curriculumPlans").where("schoolId","==",uid).where("cls","in",classes).onSnapshot(s=>{curriculumPlans=s.docs.map(d=>({id:d.id,...d.data()}));renderCurriculumPlans();},e=>alert("Could not load teaching plans: "+e.message));
-  teachers=[{id:teacherProfile.teacherId,name:teacherProfile.name,subject:teacherProfile.subject,classes:teacherProfile.classes,status:teacherProfile.status}];renderBulkMarks();
+  if(teacherProfileUnsub)teacherProfileUnsub();
+  teacherProfileUnsub=db.collection("teacherProfiles").doc(auth.currentUser.uid).onSnapshot(doc=>{
+   if(!doc.exists)return;
+   const fresh={uid:auth.currentUser.uid,...doc.data()};
+   if(fresh.accessRevoked===true||String(fresh.status||"Active").toLowerCase()!=="active"){
+    alert("Your teacher access has been disabled. Contact the school administrator.");auth.signOut();return;
+   }
+   teacherProfile=fresh;
+   applyTeacherAccess();
+   startTeacherDataListeners();
+  },e=>alert("Could not refresh teacher assignments: "+e.message));
   return;
  }
  ["students","teachers","marks","attendance","timetable"].forEach(col=>listenCollection(col,v=>{({students:()=>{students=v;renderStudents();renderDashboard();renderAttendance();renderBulkMarks();fillReportStudents()},teachers:()=>{teachers=v;renderTeachers();fillTeacherSelects();renderBulkMarks()},marks:()=>{marks=v;renderSavedMarks();renderBulkMarks()},attendance:()=>{attendance=v;renderAttendance();renderDashboard();renderAttendanceHistory()},timetable:()=>{lessons=v;renderTimetable()}}[col])()}));
   listenCollection("curriculumPlans",v=>{curriculumPlans=v;renderCurriculumPlans()});
+}
+function startTeacherDataListeners(){
+ teacherDataUnsubs.forEach(fn=>{try{fn()}catch(_){}});teacherDataUnsubs=[];
+ const classes=(teacherProfile.classes||[]).slice(0,10),subject=teacherProfile.subject;
+ if(!classes.length||!subject){students=[];marks=[];lessons=[];curriculumPlans=[];renderBulkMarks();renderSavedMarks();renderTimetable();return;}
+ const add=(query,cb,label)=>teacherDataUnsubs.push(query.onSnapshot(cb,e=>alert("Could not load your assigned "+label+": "+e.message)));
+ add(db.collection("students").where("schoolId","==",uid).where("cls","in",classes),s=>{students=s.docs.map(d=>({id:d.id,...d.data()}));renderBulkMarks();},"class lists");
+ add(db.collection("marks").where("schoolId","==",uid).where("subject","==",subject).where("cls","in",classes),s=>{marks=s.docs.map(d=>({id:d.id,...d.data()}));renderSavedMarks();renderBulkMarks();},"subject marks");
+ add(db.collection("timetable").where("schoolId","==",uid).where("teacherId","==",teacherProfile.teacherId).where("cls","in",classes),s=>{lessons=s.docs.map(d=>({id:d.id,...d.data()}));renderTimetable();},"timetable");
+ add(db.collection("curriculumPlans").where("schoolId","==",uid).where("cls","in",classes),s=>{curriculumPlans=s.docs.map(d=>({id:d.id,...d.data()}));renderCurriculumPlans();},"subject teaching plans");
+ teachers=[{id:teacherProfile.teacherId,name:teacherProfile.name,subject:teacherProfile.subject,classes:teacherProfile.classes,status:teacherProfile.status}];
+ renderBulkMarks();renderSavedMarks();renderTimetable();
 }
 function listenCollection(col,cb){db.collection(col).where("schoolId","==",uid).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),e=>alert("Could not load "+col+": "+e.message))}
 function updateTrialInfo(){
@@ -765,6 +781,7 @@ window.buildReport=function(st){
  <script>
 window.saveBulkMarks=async function(){
 const cls=document.getElementById("marksClass").value,sub=document.getElementById("marksSubject").value,term=document.getElementById("marksTerm").value,t=selectedMarksTeacher();
+if(teacherMode&&(!teacherProfile||teacherProfile.subject!==sub||!(teacherProfile.classes||[]).includes(cls)))return alert("You can only enter marks for your assigned subject and classes.");
 if(!t)return alert("Select the teacher entering these marks.");
 if(t.subject!==sub||!teacherClasses(t).includes(cls))return alert("This teacher is not assigned to teach "+sub+" in "+cls+".");
 const rows=[...document.querySelectorAll("#bulkMarks .exam")];
