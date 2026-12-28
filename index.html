@@ -831,5 +831,47 @@ document.getElementById("marksMsg").innerText=count+" mark records saved ✅";
 <a href="https://wa.me/256767668810?text=Hello%20Kyeyune%20Edwin%2C%20we%20want%20to%20pay%20KE%20Pulse%20subscription.%20School%20name%3A%20%20Number%20of%20students%3A%20" target="_blank" style="display:block;background:#25D366;color:#fff;padding:14px;border-radius:12px;text-decoration:none;font-weight:800">💬 WhatsApp to Pay / Activate</a>
 <button onclick="document.getElementById('payBox').style.display='none'" style="margin-top:12px;background:none;border:0;color:#64748b;font-weight:700">Close</button>
 </div></div>
+ <style>
+button{border-radius:12px !important}
+</style>
+<script>
+// hide Pay if active
+setTimeout(async()=>{
+ try{
+  let d=await db.collection('settings').doc(uid).get();
+  let s=d.data()||{};
+  let exp=s.expiry?new Date(s.expiry):null;
+  if(s.subscriptionStatus=='active' && exp && exp>new Date()){
+    document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('💳 Pay'))b.style.display='none'});
+  }
+ }catch(e){}
+},2500);
+
+// rename buttons nicely
+setInterval(()=>{
+ document.querySelectorAll('button').forEach(b=>{
+  if(b.textContent.trim()=='Assign Basic')b.textContent='💳 Assign Subscription';
+  if(b.textContent.trim()=='Assign Pro')b.style.display='none';
+  if(b.textContent.trim()=='Delete')b.style.background='#dc2626';
+  if(b.textContent.trim()=='Block')b.style.background='#7c2d12';
+  if(b.textContent.trim()=='Activate')b.style.background='#16a34a';
+ });
+},1000);
+
+// new subscription logic
+async function ownerSetPlan(id,plan){
+ let n=prompt('Number of students in this school?');
+ if(!n)return;
+ let fee=Math.max(150000,parseInt(n)*800);
+ let ref=db.collection('settings').doc(id);
+ let d=await ref.get(); let s=d.data()||{};
+ if((s.paid||0)<fee){alert('Paid is UGX '+(s.paid||0)+'\nSubscription is UGX '+fee+'\nRecord payment first.');return;}
+ let exp=new Date(); exp.setDate(exp.getDate()+120);
+ await ref.update({plan:'Subscription',students:parseInt(n),fee:fee,subscriptionStatus:'active',expiry:exp.toISOString().slice(0,10),status:'active'});
+ alert('✅ Subscription active\n'+n+' students = UGX '+fee.toLocaleString()+'\nExpires: '+exp.toISOString().slice(0,10));
+ if(typeof loadOwnerSchools=='function')loadOwnerSchools();
+}
+</script>
 </body>
+ 
 </html>
