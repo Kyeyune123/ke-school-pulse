@@ -1090,9 +1090,9 @@ document.addEventListener("input",e=>{
  const go=()=>{const col=el.className.split(" ")[0];
   const cells=[...document.querySelectorAll("#bulkMarks ."+col)];
   const next=cells[cells.indexOf(el)+1];if(next){next.focus();next.select();}};
- if(/\ba[123]\b/.test(el.className)&&el.value.length>=1)go();
+ if(/\ba[123]\b/.test(el.className)&&el.value==='3')go();
  else if(el.value.length>=3)go();
- else if(el.value.length===2)timer=setTimeout(go,700);
+ else if(el.value.length===2)timer=setTimeout(go,2000);
 },true);
 
 // 3. SAVED MARKS display by level
