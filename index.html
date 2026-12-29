@@ -1232,19 +1232,7 @@ window.makeTempPassword=function(){
  return p;
 };
 </script>
- <script>
-['input','keyup','change'].forEach(function(ev){
- document.addEventListener(ev,function(e){
-  const el=e.target;
-  if(!el.matches || !el.matches('input')) return;
-  const v=String(el.value||'').trim();
-  if(/^[0-2](\.)?$/.test(v)){
-    e.stopImmediatePropagation();
-    e.stopPropagation();
-  }
- },true);
-});
-</script>
+ 
 
 </body>
  
