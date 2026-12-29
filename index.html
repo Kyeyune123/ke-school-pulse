@@ -1196,6 +1196,34 @@ window.buildReport=function(st){
  .report th{padding:6px 1px!important}
 }
 </style>
+ <style>
+#reportArea{padding:8px!important;overflow:hidden!important}
+.report{width:794px!important;max-width:none!important;box-sizing:border-box!important;
+ padding:34px 38px!important;margin:0 auto!important;overflow:visible!important}
+.report>div:first-child{grid-template-columns:115px 1fr 135px!important;gap:16px!important}
+.report>div:first-child img{width:110px!important;height:110px!important}
+.report>div:first-child>div:nth-child(2)>div:first-child{font-size:31px!important}
+.report>div:nth-child(2){grid-template-columns:1.2fr .8fr!important;gap:30px!important;
+ padding:18px 22px!important;font-size:15px!important}
+.report table{width:100%!important;min-width:0!important;table-layout:auto!important;font-size:13px!important}
+.report th{font-size:13px!important;padding:10px 7px!important;word-break:normal!important}
+.report td{padding:9px 7px!important;word-break:normal!important}
+@media print{
+ @page{size:A4 portrait;margin:8mm}
+ nav,header,.noprint,button{display:none!important}
+ #reportArea{padding:0!important;overflow:visible!important}
+ .report{width:100%!important;zoom:1!important;padding:5mm!important}
+}
+</style>
+<script>
+(function(){
+ const fit=()=>document.querySelectorAll('.report').forEach(r=>{
+  r.style.setProperty('zoom',Math.min(1,(innerWidth-32)/794),'important');
+ });
+ new MutationObserver(fit).observe(document.getElementById('reportArea'),{childList:true});
+ addEventListener('resize',fit);setInterval(fit,800);fit();
+})();
+</script>
 
 </body>
  
