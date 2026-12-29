@@ -1063,8 +1063,11 @@ setInterval(()=>{
   school.schoolType=t;
   if(!savedType){savedType=true;db.collection("settings").doc(uid).set({schoolType:t},{merge:true}).catch(()=>{});}
  }
- const sel=$("schoolType");if(sel){sel.value=t;
-  const o=sel.querySelector('option[value="primary"]');if(o)o.textContent="Kindergarten & Primary (Baby–P7)";}
+ const sel=$("schoolType");
+if(sel&&document.activeElement!==sel&&sel.value!==t)sel.value=t;
+const o=sel?.querySelector('option[value="primary"]');
+if(o&&o.textContent!=="Kindergarten & Primary (Baby–P7)")o.textContent="Kindergarten & Primary (Baby–P7)";
+  
  if(t==="primary"&&CLASSES.join("|")!==PRI.join("|")){CLASSES=PRI.slice();rebuild();}
  if(t==="kindergarten"&&CLASSES.join("|")!==KG.join("|")){CLASSES=KG.slice();rebuild();}
  // primary subjects auto
@@ -1139,6 +1142,20 @@ window.buildReport=function(st){
 };
 })();
 </script>
+ <style>
+@media print{
+ @page{size:A4 portrait;margin:8mm}
+ html,body{width:100%!important;margin:0!important;padding:0!important;background:#fff!important}
+ nav,header,.noprint,button{display:none!important}
+ #reportArea{width:100%!important;margin:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important}
+ .report{width:100%!important;max-width:194mm!important;box-sizing:border-box!important;
+  margin:0 auto!important;padding:5mm!important;zoom:1!important;transform:none!important;
+  overflow:visible!important;page-break-after:always;page-break-inside:avoid}
+ .report table{width:100%!important;min-width:0!important;table-layout:fixed!important}
+ .report th,.report td{font-size:11px!important;padding:6px 3px!important;word-wrap:break-word!important}
+ .report img{max-width:100%!important}
+}
+</style>
 
 </body>
  
