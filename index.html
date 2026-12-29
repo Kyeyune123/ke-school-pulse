@@ -949,6 +949,86 @@ async function ownerSetPlan(id,plan){
  },400);
 })();
 </script>
+ <script>
+// Separate marks: KG/P1-P3 = A-E, P4-P7 = /100, S1-S6 = AOI+Exam
+function marksMode(cls){
+ if(["Baby","Middle","Top","P1","P2","P3"].includes(cls))return "comp";
+ if(["P4","P5","P6","P7"].includes(cls))return "primary";
+ return "secondary";
+}
+function primaryGrade(x){
+ return x>=90?["D1",1]:x>=80?["D2",2]:x>=75?["C3",3]:x>=70?["C4",4]:
+ x>=65?["C5",5]:x>=60?["C6",6]:x>=55?["P7",7]:x>=50?["P8",8]:["F9",9];
+}
+window.renderBulkMarks=function(){
+ const cls=$("marksClass").value,sub=$("marksSubject").value,term=$("marksTerm").value;
+ const mode=marksMode(cls),head=document.querySelector("#marks .markrow");
+ const cols=mode==="comp"?"minmax(110px,1fr) 90px":"minmax(90px,1fr) repeat(3,58px) 62px";
+ if(head){head.style.gridTemplateColumns=cols;
+  head.innerHTML=mode==="comp"?"<span>Student</span><span>Grade A-E</span>":
+  mode==="primary"?"<span>Student</span><span>BOT</span><span>MID</span><span>END</span><span>Grade</span>":
+  "<span>Student</span><span>AOI1</span><span>AOI2</span><span>AOI3</span><span>Exam</span>";}
+ const note=document.querySelector("#marks .smalltxt");
+ if(note)note.innerText=mode==="comp"?"Competency: A Exceptional, B Outstanding, C Satisfactory, D Basic, E Elementary":
+  mode==="primary"?"BOT, MID and END are each out of 100. Grade D1-F9 is automatic.":
+  "AOI 1, 2 and 3 are each out of 3. AOI is converted to 20 and combined with examination out of 80.";
+ const list=students.filter(s=>s.cls===cls&&(!teacherMode||teacherHasAssignment(teacherProfile,sub,s.cls)))
+  .sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+ $("bulkMarks").innerHTML=list.map((s,i)=>{
+  const old=marks.find(m=>m.studentId===s.id&&m.subject===sub&&m.term===term)||{};
+  let fields="";
+  if(mode==="comp")fields=`<select class="comp" data-id="${s.id}">
+   <option value="">-</option>${["A","B","C","D","E"].map(g=>
+   `<option ${old.grade===g?"selected":""}>${g}</option>`).join("")}</select>`;
+  else if(mode==="primary")fields=["bot","mid","end"].map(k=>
+   `<input type="number" min="0" max="100" class="${k}" data-id="${s.id}" value="${old[k]??""}">`).join("")
+   +`<b>${old.grade||""}</b>`;
+  else fields=`<input type="number" min="0" max="3" step="0.1" class="a1" data-id="${s.id}" value="${old.aoi1??""}">
+   <input type="number" min="0" max="3" step="0.1" class="a2" data-id="${s.id}" value="${old.aoi2??""}">
+   <input type="number" min="0" max="3" step="0.1" class="a3" data-id="${s.id}" value="${old.aoi3??""}">
+   <input type="number" min="0" max="80" class="exam" data-id="${s.id}" value="${old.exam??""}">`;
+  return `<div class="markrow" style="grid-template-columns:${cols}">
+   <span>${i+1}. ${esc(s.name)}</span>${fields}</div>`;
+ }).join("")||"<p>No students in this class.</p>";
+};
+window.saveBulkMarks=async function(){
+ const cls=$("marksClass").value,sub=$("marksSubject").value,term=$("marksTerm").value;
+ const t=selectedMarksTeacher(),mode=marksMode(cls);
+ if(!t)return alert("Select the teacher entering these marks.");
+ if(!teacherHasAssignment(t,sub,cls))return alert("This teacher is not assigned to teach "+sub+" in "+cls+".");
+ try{
+  const snap=await db.collection("marks").where("schoolId","==",uid)
+   .where("subject","==",sub).where("cls","in",[cls]).get(),existing=new Map();
+  snap.docs.forEach(d=>{const m=d.data();existing.set(m.studentId+"|"+m.subject+"|"+m.term,d.ref)});
+  let batch=db.batch(),count=0;
+  for(const s of students.filter(x=>x.cls===cls)){
+   const get=k=>document.querySelector(`#bulkMarks .${k}[data-id="${s.id}"]`)?.value??"";
+   let calc=null;
+   if(mode==="comp"){const g=get("comp");if(!g)continue;
+    calc={grade:g,competency:g,score:null,mode};}
+   else if(mode==="primary"){
+    const v=["bot","mid","end"].map(k=>get(k));if(v.every(x=>x===""))continue;
+    const n=v.map(x=>x===""?null:Number(x));
+    if(n.some(x=>x!==null&&(x<0||x>100)))throw Error("Primary marks must be 0-100.");
+    const entered=n.filter(x=>x!==null),score=Number((entered.reduce((a,b)=>a+b,0)/entered.length).toFixed(2));
+    const [grade,point]=primaryGrade(score);
+    calc={bot:n[0],mid:n[1],end:n[2],score,grade,point,mode};}
+   else{
+    const v=["a1","a2","a3","exam"].map(k=>get(k));if(v.every(x=>x===""))continue;
+    calc={...calculate(v[0]||0,v[1]||0,v[2]||0,v[3]||0,cls,sub),mode};}
+   const key=s.id+"|"+sub+"|"+term;
+   batch.set(existing.get(key)||db.collection("marks").doc(),
+    {schoolId:uid,studentId:s.id,studentName:s.name,student:s.name,cls,subject:sub,term,
+     teacher:t.name,teacherId:t.id,...calc,updatedAt:Date.now()},{merge:true});
+   count++;
+  }
+  await batch.commit();$("marksMsg").innerText="Saved "+count+" marks.";
+ }catch(e){alert(e.message)}
+};
+["marksClass","marksSubject","marksTerm","marksTeacher"].forEach(id=>
+ $(id).addEventListener("change",()=>setTimeout(renderBulkMarks,0)));
+setTimeout(renderBulkMarks,800);
+</script>
 
 </body>
  
