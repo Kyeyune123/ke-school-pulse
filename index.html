@@ -59,7 +59,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid 
 <div class="card"><div class="hero"><h2 id="welcomeSchool">School dashboard</h2><p id="trialInfo">School records at a glance</p></div><div class="grid" style="margin-top:12px">
 <div class="stat"><b id="studentCount">0</b>Students</div><div class="stat"><b id="teacherCount">0</b>Teachers</div><div class="stat"><b id="presentCount">0</b>Present today</div><div class="stat"><b id="absentCount">0</b>Absent today</div></div></div>
 <div class="card"><h3>Class population</h3><div id="classPopulation" class="grid"></div></div>
-<div class="card"><h3>School setup</h3><input id="schoolName" placeholder="School name"><input id="motto" placeholder="School motto"><input id="location" placeholder="School location / P.O. Box"><input id="phone" placeholder="School telephone"><input id="schoolEmail" placeholder="School email"><input id="headTeacher" placeholder="Head teacher"><label>Next term begins</label><input id="nextTerm" type="date"><input id="vision" placeholder="School vision"><input id="mission" placeholder="School mission"><button onclick="saveSchool()">Save school details</button><p id="schoolMsg" class="smalltxt"></p><button class="danger" onclick="logout()">Logout</button></div>
+<div class="card"><h3>School setup</h3><label>School category</label><select id="schoolType"><option value="secondary">Secondary school (O-Level & A-Level)</option><option value="primary">Primary school (P1–P7)</option><option value="kindergarten">Kindergarten only</option><option value="combined">Combined: Kindergarten, Primary & Secondary</option></select><p class="smalltxt">Choose the levels offered by this school. This changes the class lists used for students, teachers, attendance, marks and reports. Existing secondary classes remain unchanged by default.</p><input id="schoolName" placeholder="School name"><input id="motto" placeholder="School motto"><input id="location" placeholder="School location / P.O. Box"><input id="phone" placeholder="School telephone"><input id="schoolEmail" placeholder="School email"><input id="headTeacher" placeholder="Head teacher"><label>Next term begins</label><input id="nextTerm" type="date"><input id="vision" placeholder="School vision"><input id="mission" placeholder="School mission"><button onclick="saveSchool()">Save school details</button><p id="schoolMsg" class="smalltxt"></p><button class="danger" onclick="logout()">Logout</button></div>
 </section>
 <section id="students" class="page hide"><div class="card"><h3 id="studentFormHeading">Add student</h3><input id="studentName" placeholder="Full name"><input id="admission" placeholder="Admission number (generated automatically if blank)"><select id="studentClass"><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select><input id="stream" placeholder="Stream"><input id="combination" placeholder="A-Level combination"><button onclick="saveStudent()" id="studentSave">Add student</button><button class="secondary hide" id="studentCancel" onclick="cancelStudentEdit()">Cancel edit</button></div><div class="card"><h3>Bulk student registration</h3><p class="smalltxt">Upload a CSV file with columns <b>Name</b> and <b>Class</b>. Optional columns: Stream and Combination. Save an Excel sheet as CSV before uploading. Students are organised by class and receive unique admission numbers such as <b>2027/S1/001</b>.</p><input id="studentImportFile" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain"><button class="secondary" onclick="previewStudentImport()">Preview file</button><p id="studentImportMsg" class="smalltxt" aria-live="polite"></p><div id="studentImportPreview" class="tablewrap"></div><button id="studentImportButton" class="hide" onclick="importStudentsFromFile()">Import students to Firebase</button></div><div class="card"><h3>Class list</h3><div class="classgrid" id="studentClassButtons"></div><p id="studentClassTitle"></p><div id="studentList"></div></div></section>
 <section id="teachers" class="page hide"><div class="card"><h3 id="teacherFormHeading">Register teacher</h3><input id="teacherName" placeholder="Teacher full name"><input id="teacherPhone" placeholder="Phone number"><input id="teacherEmail" type="email" placeholder="Teacher login email address"><p class="smalltxt">A temporary password will be generated when you create the teacher login. Give it privately to the teacher.</p><h4>Subject and class assignments</h4><p class="smalltxt">Add each subject separately, then select the classes where the teacher will teach that subject. Different subjects can have different classes.</p><div id="teacherAssignments"></div><button type="button" class="secondary" onclick="addTeacherAssignment()">+ Add another subject</button><datalist id="subjectList"></datalist><select id="teacherStatus"><option>Active</option><option>Inactive</option></select><button onclick="saveTeacher()" id="teacherSave">Save teacher & create login</button><p id="teacherAccountMsg" class="smalltxt"></p><button class="secondary hide" id="teacherCancel" onclick="cancelTeacherEdit()">Cancel edit</button></div><div class="card"><h3>Staff directory</h3><div id="teacherList"></div></div></section>
@@ -85,7 +85,7 @@ table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid 
 <script>
 const firebaseConfig={apiKey:"AIzaSyACTpvRZ_bpbXDMjLE6iuQKaYJDAE-5IOQ",authDomain:"ke--school-pulse.firebaseapp.com",projectId:"ke--school-pulse",storageBucket:"ke--school-pulse.firebasestorage.app",messagingSenderId:"300299943878",appId:"1:300299943878:web:07593e791f1e888d79fcc7"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();const $=id=>document.getElementById(id);
-const OWNER_EMAIL="kyeyuneedwin93@gmail.com",CLASSES=["S1","S2","S3","S4","S5","S6"],SUBJECTS=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition","General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal"];
+const OWNER_EMAIL="kyeyuneedwin93@gmail.com";let CLASSES=["S1","S2","S3","S4","S5","S6"];const SUBJECTS=["English Language","Mathematics","Biology","Chemistry","Physics","Geography","History and Political Education","Entrepreneurship Education","Kiswahili","Physical Education","Religious Education","Luganda","ICT","Agriculture","Literature","Art and Design","Food and Nutrition","General Paper","Sub ICT","Sub Mathematics","History","Economics","Divinity","Mathematics Principal"];
 let uid="",userEmail="",school={},students=[],teachers=[],marks=[],attendance=[],lessons=[],curriculumPlans=[],ownerSchools=[],editStudentId="",editTeacherId="",selectedStudentClass="S1",defaultFee=0,ownerUnsub=null,teacherMode=false,teacherProfile=null,teacherProfileUnsub=null,teacherDataUnsubs=[],pendingStudentImport=[];
 const teacherCreatorApp=firebase.apps.find(a=>a.name==="teacherCreator")||firebase.initializeApp(firebaseConfig,"teacherCreator");const teacherCreatorAuth=teacherCreatorApp.auth();
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -854,7 +854,104 @@ async function ownerSetPlan(id,plan){
  if(typeof loadOwnerSchools=='function')loadOwnerSchools();
 }
 </script>
+
+<script>
+/* KE SchoolPulse multi-level school support and safe teacher assignment controls */
+(function(){
+ const LEVEL_CLASSES={
+  secondary:["S1","S2","S3","S4","S5","S6"],
+  primary:["P1","P2","P3","P4","P5","P6","P7"],
+  kindergarten:["Baby","Middle","Top"],
+  combined:["Baby","Middle","Top","P1","P2","P3","P4","P5","P6","P7","S1","S2","S3","S4","S5","S6"]
+ };
+ const typeLabel={secondary:"Secondary school • O-Level & A-Level",primary:"Primary school • P1–P7",kindergarten:"Kindergarten",combined:"Kindergarten • Primary • Secondary"};
+ function rebuildClassControls(){
+  const ids=["studentClass","attendanceClass","marksClass","savedMarksClass","reportClass","ttClass","ttView","planClass"];
+  ids.forEach(id=>{const el=document.getElementById(id);if(!el)return;const old=el.value;el.innerHTML=CLASSES.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");el.value=CLASSES.includes(old)?old:(CLASSES[0]||"");});
+  const buttons=document.getElementById("studentClassButtons");if(buttons){buttons.innerHTML=CLASSES.map(c=>`<button type="button" data-class="${esc(c)}" onclick="chooseStudentClass('${esc(c)}')">${esc(c)}</button>`).join("");}
+  if(!CLASSES.includes(selectedStudentClass))selectedStudentClass=CLASSES[0]||"";
+  const ass=document.getElementById("teacherAssignments");if(ass){ass.querySelectorAll(".teacher-assignment-row").forEach(row=>{const chosen=[...row.querySelectorAll(".assignment-classes button.active")].map(b=>b.dataset.class);const grid=row.querySelector(".assignment-classes");grid.innerHTML=CLASSES.map(c=>`<button type="button" data-class="${esc(c)}" class="${chosen.includes(c)?"active":""}" onclick="this.classList.toggle('active')">${esc(c)}</button>`).join("");});}
+  if(typeof renderStudents==="function")renderStudents();
+  if(typeof renderAttendance==="function")renderAttendance();
+  if(typeof renderBulkMarks==="function")renderBulkMarks();
+  if(typeof renderSavedMarks==="function")renderSavedMarks();
+  if(typeof fillReportStudents==="function")fillReportStudents();
+  if(typeof renderTimetable==="function")renderTimetable();
+  if(typeof renderCurriculumPlans==="function")renderCurriculumPlans();
+  if(typeof renderDashboard==="function")renderDashboard();
+ }
+ window.applySchoolType=function(type,save=true){
+  if(!LEVEL_CLASSES[type])type="secondary";
+  const next=LEVEL_CLASSES[type];
+  // Retain the current class set until a category is explicitly changed by the administrator.
+  CLASSES=next.slice();
+  school.schoolType=type;
+  const selector=document.getElementById("schoolType");if(selector)selector.value=type;
+  const heading=document.getElementById("schoolHeading");if(heading&&!teacherMode)heading.textContent=school.name||typeLabel[type];
+  rebuildClassControls();
+  if(save&&uid&&!teacherMode)db.collection("settings").doc(uid).set({schoolType:type,updatedAt:Date.now()},{merge:true}).catch(e=>alert("Could not save school category: "+e.message));
+ };
+ const typeSelect=document.getElementById("schoolType");
+ if(typeSelect){typeSelect.addEventListener("change",()=>{
+  const next=typeSelect.value;
+  if(!confirm("Change this school's class structure to "+typeLabel[next]+"? Existing student records are kept, but class selectors will use the new structure.")){typeSelect.value=school.schoolType||"secondary";return;}
+  applySchoolType(next,true);
+ });}
+ // Keep the original six secondary classes unless the school admin selects another type.
+ const oldStartListeners=window.startListeners;
+ if(typeof oldStartListeners==="function"){
+  window.startListeners=function(){
+   oldStartListeners();
+   setTimeout(()=>{const t=school.schoolType||"secondary";if(typeSelect)typeSelect.value=t;applySchoolType(t,false);},500);
+  };
+ }
+ // School details save includes school category.
+ const oldSaveSchool=window.saveSchool;
+ window.saveSchool=async function(){
+  school.schoolType=document.getElementById("schoolType")?.value||school.schoolType||"secondary";
+  await oldSaveSchool();
+  if(uid&&!teacherMode)await db.collection("settings").doc(uid).set({schoolType:school.schoolType},{merge:true});
+ };
+ // Teachers can be assigned any number of subjects; each subject row has its own class selection.
+ const oldSaveTeacher=window.saveTeacher;
+ window.saveTeacher=async function(){
+  const rows=[...document.querySelectorAll("#teacherAssignments .teacher-assignment-row")];
+  const assignments=rows.map(r=>({subject:r.querySelector(".assignment-subject")?.value.trim()||"",classes:[...r.querySelectorAll(".assignment-classes button.active")].map(b=>b.dataset.class)})).filter(a=>a.subject||a.classes.length);
+  if(assignments.some(a=>!a.subject||!a.classes.length))return alert("For every subject, enter the subject name and select at least one class.");
+  if(new Set(assignments.map(a=>a.subject.toLowerCase())).size!==assignments.length)return alert("Each subject should appear once. Add all its classes in the same subject row.");
+  return oldSaveTeacher();
+ };
+ // Hide secondary-only combination input outside secondary levels; never delete stored data.
+ function updateLevelFields(){
+  const cls=document.getElementById("studentClass")?.value||"";
+  const combo=document.getElementById("combination"),stream=document.getElementById("stream");
+  if(combo){const wrap=combo.parentElement;wrap.style.display=/^S[5-6]$/.test(cls)||school.schoolType==="secondary"||school.schoolType==="combined"?"":"none";}
+  if(stream)stream.placeholder="Stream / section (optional)";
+ }
+ document.getElementById("studentClass")?.addEventListener("change",updateLevelFields);
+ const oldChoose=window.chooseStudentClass;
+ window.chooseStudentClass=function(c){oldChoose(c);updateLevelFields();};
+ // Load every assigned class, including combined schools with more than ten classes.
+ window.startTeacherDataListeners=function(){
+  teacherDataUnsubs.forEach(fn=>{try{fn()}catch(_){}});teacherDataUnsubs=[];
+  const assignments=teacherAssignments(teacherProfile),classes=assignedClasses();
+  if(!assignments.length){students=[];marks=[];lessons=[];curriculumPlans=[];renderBulkMarks();renderSavedMarks();renderTimetable();return;}
+  const add=(q,cb,label)=>teacherDataUnsubs.push(q.onSnapshot(cb,e=>alert("Could not load assigned "+label+": "+e.message)));
+  const chunks=a=>{const out=[];for(let i=0;i<a.length;i+=10)out.push(a.slice(i,i+10));return out;};
+  const studentCache=new Map();
+  chunks(classes).forEach(group=>add(db.collection("students").where("schoolId","==",uid).where("cls","in",group),snap=>{snap.docs.forEach(d=>studentCache.set(d.id,{id:d.id,...d.data()}));students=[...studentCache.values()];renderBulkMarks();},"class lists"));
+  ["marks","timetable","curriculumPlans"].forEach(col=>{const cache=new Map();assignments.forEach(a=>chunks(a.classes).forEach(group=>{const q=db.collection(col).where("schoolId","==",uid).where("subject","==",a.subject).where("cls","in",group);add(q,snap=>{snap.docs.forEach(d=>{const v={id:d.id,...d.data()};if(teacherHasAssignment(teacherProfile,v.subject,v.cls))cache.set(d.id,v);});const vals=[...cache.values()];if(col==="marks"){marks=vals;renderSavedMarks();renderBulkMarks();}else if(col==="timetable"){lessons=vals;renderTimetable();}else{curriculumPlans=vals;renderCurriculumPlans();}},col);}));});
+  teachers=[{id:teacherProfile.teacherId,name:teacherProfile.name,assignments,classes,status:teacherProfile.status}];renderBulkMarks();renderSavedMarks();renderTimetable();
+ };
+ // Refresh selectors when the school settings snapshot has loaded.
+ const watch=setInterval(()=>{
+  if(uid&&school&&Object.keys(school).length){const t=school.schoolType||"secondary";if(CLASSES.join("|")!==LEVEL_CLASSES[t].join("|")){if(typeSelect)typeSelect.value=t;applySchoolType(t,false);}clearInterval(watch);}
+ },400);
+})();
+</script>
+
 </body>
  
 </html>
+
 
