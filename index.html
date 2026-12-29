@@ -1233,17 +1233,17 @@ window.makeTempPassword=function(){
 };
 </script>
  <script>
-document.addEventListener('input',function(e){
- const td=e.target.closest && e.target.closest('td');
- if(!td) return;
- const col=td.cellIndex;
- const v=e.target.value.trim();
- // AOI1, AOI2, AOI3 only: wait for decimal, e.g. 2.6
- if(col>=1 && col<=3 && /^[0-2](\.)?$/.test(v)){
-   e.stopImmediatePropagation();
-   e.stopPropagation();
- }
-},true);
+['input','keyup','change'].forEach(function(ev){
+ document.addEventListener(ev,function(e){
+  const el=e.target;
+  if(!el.matches || !el.matches('input')) return;
+  const v=String(el.value||'').trim();
+  if(/^[0-2](\.)?$/.test(v)){
+    e.stopImmediatePropagation();
+    e.stopPropagation();
+  }
+ },true);
+});
 </script>
 
 </body>
