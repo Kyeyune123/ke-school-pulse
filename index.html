@@ -1029,6 +1029,116 @@ window.saveBulkMarks=async function(){
  $(id).addEventListener("change",()=>setTimeout(renderBulkMarks,0)));
 setTimeout(renderBulkMarks,800);
 </script>
+ <script>
+(function(){
+const KG=["Baby","Middle","Top"],PRI=[...KG,"P1","P2","P3","P4","P5","P6","P7"];
+const mode=c=>["Baby","Middle","Top","P1","P2","P3"].includes(c)?"comp":["P4","P5","P6","P7"].includes(c)?"primary":"secondary";
+const pGrade=x=>x>=90?["D1",1]:x>=80?["D2",2]:x>=75?["C3",3]:x>=70?["C4",4]:x>=65?["C5",5]:x>=60?["C6",6]:x>=55?["P7",7]:x>=50?["P8",8]:["F9",9];
+const remark={A:"Exceptional",B:"Outstanding",C:"Satisfactory",D:"Basic",E:"Elementary"};
+const initials=n=>(n||"").split(" ").map(x=>x[0]).join("").toUpperCase();
+const comment=x=>x>=90?"Exceptional work, keep it up":x>=75?"Outstanding, aim even higher":x>=65?"Good work, aim higher":x>=50?"Fair, aim higher":"Must work extra hard";
+
+// 1. AUTO SCHOOL LEVEL: primary school = Baby to P7, no S classes
+function rebuild(){
+ ["studentClass","attendanceClass","marksClass","savedMarksClass","reportClass","ttClass","ttView","planClass"].forEach(id=>{
+  const el=$(id);if(!el)return;const old=el.value;
+  el.innerHTML=CLASSES.map(c=>`<option>${esc(c)}</option>`).join("");
+  el.value=CLASSES.includes(old)?old:CLASSES[0];});
+ $("studentClassButtons").innerHTML=CLASSES.map(c=>`<button type="button" data-class="${c}" onclick="chooseStudentClass('${c}')">${c}</button>`).join("");
+ if(!CLASSES.includes(selectedStudentClass))selectedStudentClass=CLASSES[0];
+ document.querySelectorAll("#teacherAssignments .assignment-classes").forEach(g=>{
+  const chosen=[...g.querySelectorAll("button.active")].map(b=>b.dataset.class);
+  g.innerHTML=CLASSES.map(c=>`<button type="button" data-class="${c}" class="${chosen.includes(c)?"active":""}" onclick="this.classList.toggle('active')">${c}</button>`).join("");});
+ [renderDashboard,renderStudents,renderAttendance,renderBulkMarks,renderSavedMarks,fillReportStudents,renderTimetable].forEach(f=>{try{f()}catch(e){}});
+}
+let savedType=false;
+setInterval(()=>{
+ if(!uid||teacherMode||!school||!Object.keys(school).length)return;
+ let t=school.schoolType;
+ if(!t){
+  const n=(school.name||"").toLowerCase(),cs=students.map(s=>s.cls);
+  if(n.includes("primary")||cs.some(c=>PRI.includes(c)))t="primary";
+  else if(n.includes("kindergarten")||n.includes("nursery"))t="kindergarten";
+  else t="secondary";
+  school.schoolType=t;
+  if(!savedType){savedType=true;db.collection("settings").doc(uid).set({schoolType:t},{merge:true}).catch(()=>{});}
+ }
+ const sel=$("schoolType");if(sel){sel.value=t;
+  const o=sel.querySelector('option[value="primary"]');if(o)o.textContent="Kindergarten & Primary (Baby–P7)";}
+ if(t==="primary"&&CLASSES.join("|")!==PRI.join("|")){CLASSES=PRI.slice();rebuild();}
+ if(t==="kindergarten"&&CLASSES.join("|")!==KG.join("|")){CLASSES=KG.slice();rebuild();}
+ // primary subjects auto
+ const mc=$("marksClass"),ms=$("marksSubject");
+ if(mc&&ms&&!teacherMode){
+  const m=mode(mc.value);
+  const subs=m==="comp"?["Language Development","Mathematical Concepts","Environmental Activities","Creative Activities","Physical Development","Religious Education","English","Mathematics","Literacy","Reading"]:
+   m==="primary"?["English","Mathematics","Science","Social Studies","Religious Education","Luganda","ICT","Physical Education","Art and Design"]:SUBJECTS;
+  if(ms.dataset.mode!==m){const old=ms.value;ms.dataset.mode=m;
+   ms.innerHTML=subs.map(s=>`<option>${esc(s)}</option>`).join("");
+   if(subs.includes(old))ms.value=old;renderBulkMarks();}
+ }
+},800);
+
+// 2. AUTO CELL MOVEMENT: down same column
+let timer;
+document.addEventListener("input",e=>{
+ const el=e.target;if(!el.matches("#bulkMarks input[type=number]"))return;
+ e.stopPropagation();clearTimeout(timer);
+ const go=()=>{const col=el.className.split(" ")[0];
+  const cells=[...document.querySelectorAll("#bulkMarks ."+col)];
+  const next=cells[cells.indexOf(el)+1];if(next){next.focus();next.select();}};
+ if(/\ba[123]\b/.test(el.className)&&el.value.length>=1)go();
+ else if(el.value.length>=3)go();
+ else if(el.value.length===2)timer=setTimeout(go,700);
+},true);
+
+// 3. SAVED MARKS display by level
+window.renderSavedMarks=function(){
+ const cls=$("savedMarksClass").value;
+ const list=marks.filter(m=>(!teacherMode||teacherHasAssignment(teacherProfile,m.subject,m.cls))&&(!cls||m.cls===cls))
+  .sort((a,b)=>(a.studentName||"").localeCompare(b.studentName||""));
+ $("savedMarksList").innerHTML=list.map(m=>{
+  const d=m.mode==="comp"?`Grade <b>${esc(m.grade||"")}</b> ${remark[m.grade]||""}`:
+   m.mode==="primary"?`BOT ${m.bot??"-"} • MID ${m.mid??"-"} • END ${m.end??"-"} • Avg <b>${Number(m.score||0).toFixed(1)}</b> • <b>${esc(m.grade||"")}</b>`:
+   `AOI ${Number(m.aoi20||0).toFixed(1)}/20 • Exam ${m.exam||0}/80 • Total <b>${Number(m.score||0).toFixed(1)}</b> • ${esc(m.grade||"")}`;
+  return `<div class="item"><span><b>${esc(m.studentName||m.student||"")}</b><br><small class="smalltxt">${esc(m.cls)} • ${esc(m.subject)} • ${esc(m.term)}<br>${d}</small></span></div>`;}).join("")||"<p>No saved marks.</p>";
+};
+
+// 4. REPORT: same design, grading auto changes
+const oldReport=window.buildReport;
+window.buildReport=function(st){
+ let html=oldReport(st);const m=mode(st.cls);
+ if(m==="secondary")return html;
+ const term=$("reportTerm").value,sm=marks.filter(x=>x.studentId===st.id&&x.term===term);
+ html=html.replace("O-Level<br>Report Card",(m==="comp"?"Lower Primary<br>Report Card":"Primary<br>Report Card"));
+ let table="";
+ if(m==="comp"){
+  const pts={A:5,B:4,C:3,D:2,E:1};
+  const avg=sm.length?sm.reduce((a,x)=>a+(pts[x.grade]||0),0)/sm.length:0;
+  const overall=avg>=4.5?"A":avg>=3.5?"B":avg>=2.5?"C":avg>=1.5?"D":"E";
+  table=`<table><tr><th style="text-align:left">Learning Area / Subject</th><th>Grade</th><th>Remark</th><th style="text-align:left">Teacher's Comment</th><th>Initials</th></tr>
+  ${sm.map(x=>`<tr><td style="text-align:left;font-weight:bold">${esc(x.subject)}</td><td><b>${esc(x.grade||"")}</b></td><td>${remark[x.grade]||""}</td><td style="text-align:left">${remark[x.grade]||""}</td><td>${initials(x.teacher)}</td></tr>`).join("")}
+  <tr><td style="background:#fff3cf"><b>Overall Grade</b></td><td style="background:#fff3cf"><b>${sm.length?overall:"-"}</b></td><td colspan="3" style="background:#fff3cf"><b>${sm.length?remark[overall]:"No marks yet"}</b></td></tr></table>
+  <table style="margin-top:24px"><tr><th>Grade Scale</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr>
+  <tr><td>Subjects done: ${sm.length}</td><td>Exceptional</td><td>Outstanding</td><td>Satisfactory</td><td>Basic</td><td>Elementary</td></tr></table>`;
+ }else{
+  const avg=sm.length?sm.reduce((a,x)=>a+Number(x.score||0),0)/sm.length:0;
+  const core=[/english/i,/math/i,/science/i,/social|sst/i].map(r=>sm.find(x=>r.test(x.subject)));
+  const agg=core.every(Boolean)?core.reduce((a,x)=>a+pGrade(Number(x.score||0))[1],0):null;
+  const div=agg===null?"-":agg<=12?"Division 1":agg<=24?"Division 2":agg<=28?"Division 3":agg<=32?"Division 4":"Division U";
+  table=`<table><tr><th style="text-align:left">Subject</th><th>BOT<br>/100</th><th>MID<br>/100</th><th>END<br>/100</th><th>Average</th><th>Grade</th><th style="text-align:left">Teacher's Comment</th><th>Initials</th></tr>
+  ${sm.map(x=>{const g=pGrade(Number(x.score||0))[0];return `<tr><td style="text-align:left;font-weight:bold">${esc(x.subject)}</td><td>${x.bot??"-"}</td><td>${x.mid??"-"}</td><td>${x.end??"-"}</td><td><b>${Number(x.score||0).toFixed(1)}</b></td><td><b>${g}</b></td><td style="text-align:left">${comment(Number(x.score||0))}</td><td>${initials(x.teacher)}</td></tr>`}).join("")}
+  <tr><td style="background:#fff3cf"><b>Average</b></td><td colspan="3" style="background:#fff3cf"><b>${avg.toFixed(1)}%</b></td><td colspan="2" style="background:#fff3cf"><b>Aggregates: ${agg??"-"}</b></td><td colspan="2" style="background:#fff3cf"><b>${div}</b></td></tr></table>
+  <table style="margin-top:24px"><tr><th>Grade Scale</th><th>D1</th><th>D2</th><th>C3</th><th>C4</th><th>C5</th><th>C6</th><th>P7</th><th>P8</th><th>F9</th></tr>
+  <tr><td>Marks</td><td>90-100</td><td>80-89</td><td>75-79</td><td>70-74</td><td>65-69</td><td>60-64</td><td>55-59</td><td>50-54</td><td>0-49</td></tr></table>
+  <p style="font-family:Arial;font-size:13px">Aggregates from English, Mathematics, Science and Social Studies. Best 4, worst 36.</p>`;
+ }
+ const start=html.indexOf("<table>"),end=html.indexOf("Class Teacher's Comment");
+ const boxStart=html.lastIndexOf("<div",end);
+ return html.slice(0,start)+table+html.slice(boxStart);
+};
+})();
+</script>
 
 </body>
  
