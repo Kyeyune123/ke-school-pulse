@@ -1277,7 +1277,8 @@ window.makeTempPassword=function(){
 setInterval(()=>{
  const el=document.getElementById("classPopulation");
  if(!el)return;
- if(!teacherMode||!teacherProfile||!students.length){el.innerHTML="<p>Loading students...</p>";return;}
+ if(!teacherMode)return;
+if(!teacherProfile||!students.length){el.innerHTML="<p>Loading students...</p>";return;}
  el.innerHTML=assignedClasses().map(c=>`<div class="stat"><b>${students.filter(s=>s.cls===c).length}</b>${c}</div>`).join("");
 },200);
 </script>
