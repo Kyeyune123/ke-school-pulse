@@ -1273,6 +1273,14 @@ window.makeTempPassword=function(){
  };
 })();
 </script>
+ <script>
+setInterval(()=>{
+ if(!teacherMode||!teacherProfile)return;
+ const el=document.getElementById("classPopulation");
+ if(!el)return;
+ el.innerHTML=assignedClasses().map(c=>`<div class="stat"><b>${students.filter(s=>s.cls===c).length}</b>${c}</div>`).join("");
+},800);
+</script>
  
 
 </body>
