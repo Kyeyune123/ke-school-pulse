@@ -1232,6 +1232,47 @@ window.makeTempPassword=function(){
  return p;
 };
 </script>
+ <script>
+/* KE SchoolPulse read-saving patch v1 */
+(function(){
+ const origStart=window.startListeners, origShow=window.showPage;
+ const loaded={};
+ function once(key,col,cb){
+  if(loaded[key])return; loaded[key]=true;
+  listenCollection(col,cb);
+ }
+ window.startListeners=function(){
+  if(teacherMode){origStart();return;}
+  db.collection("settings").doc(uid).onSnapshot(d=>{
+   school=d.exists?d.data():{}; if(!school.status)school.status="active";
+   const fields={schoolName:"name",motto:"motto",location:"location",phone:"phone",schoolEmail:"schoolEmail",headTeacher:"head",nextTerm:"nextTerm",vision:"vision",mission:"mission"};
+   Object.keys(fields).forEach(k=>$(k).value=school[fields[k]]||"");
+   $("schoolHeading").innerText=school.name||"School management";
+   $("welcomeSchool").innerText=school.name||"School dashboard";
+   updateTrialInfo(); renderSchoolPlanStatus();
+   if(userEmail===OWNER_EMAIL)startOwnerListener();
+   setTimeout(()=>{const t=school.schoolType||"secondary";const s=$("schoolType");if(s)s.value=t;if(window.applySchoolType)applySchoolType(t,false);},300);
+  },e=>alert("Could not load school settings: "+e.message));
+  once("students","students",v=>{students=v;renderStudents();renderDashboard();renderAttendance();renderBulkMarks();fillReportStudents();});
+  once("teachers","teachers",v=>{teachers=v;renderTeachers();fillTeacherSelects();renderBulkMarks();renderDashboard();});
+  const today=new Date().toISOString().slice(0,10);
+  db.collection("attendance").where("schoolId","==",uid).where("date","==",today)
+   .onSnapshot(s=>{attendance=s.docs.map(d=>({id:d.id,...d.data()}));renderDashboard();renderAttendance();},()=>{});
+ };
+ window.showPage=function(n,b){
+  origShow(n,b);
+  if(teacherMode)return;
+  if(n==="marks"||n==="reports")
+   once("marks","marks",v=>{marks=v;renderSavedMarks();renderBulkMarks();});
+  if(n==="attendance")
+   once("attendanceAll","attendance",v=>{attendance=v;renderAttendance();renderDashboard();renderAttendanceHistory();});
+  if(n==="timetable"){
+   once("timetable","timetable",v=>{lessons=v;renderTimetable();});
+   once("curriculumPlans","curriculumPlans",v=>{curriculumPlans=v;renderCurriculumPlans();});
+  }
+ };
+})();
+</script>
  
 
 </body>
